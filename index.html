@@ -92,7 +92,9 @@ html,body{overscroll-behavior:none}
 .goto::-webkit-scrollbar{display:none}
 .goto button{flex:none;min-height:36px;padding:4px 13px;border-radius:999px;border:1px solid var(--rule);background:#fff;font-size:13px;font-weight:600;cursor:pointer}
 .goto button:active{background:var(--lime)}
-select{width:100%;min-height:44px;padding:8px 12px;border:1px solid var(--rule);border-radius:12px;background:#fff;font-size:15px}
+.goto .loc{background:var(--navy);color:var(--lime);border-color:var(--navy)}
+.me{position:absolute;z-index:6;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;background:#2f7bf6;border:3px solid #fff;box-shadow:0 0 0 6px rgba(47,123,246,.25);pointer-events:none;display:none}
+select{width:100%;min-height:44px;padding:8px 12px;border:1px solid var(--rule);border-radius:12px;background:#fff;font-size:16px}
 .hint{font-size:12.5px;color:var(--mut);margin:10px 2px 0}
 
 /* legend detail */
@@ -194,6 +196,8 @@ tbody tr[data-id]{cursor:pointer}tbody tr[data-id]:active,tbody tr[data-id]:hove
   .wrap{padding-top:calc(18px + env(safe-area-inset-top))}
 }
 @media(max-width:899px) and (orientation:landscape){
+  :root{--tabh:44px}
+  .tabbar a{flex-direction:row;gap:6px;font-size:12px}.tabbar a span.ic{width:32px;height:24px}.tabbar a svg{width:18px;height:18px}
   .mtitle{padding:calc(6px + env(safe-area-inset-top)) 64px 12px max(14px,env(safe-area-inset-left))}
   .mtitle h1{font-size:18px}.mtitle p{font-size:11px;margin-top:1px}
   .fab{top:8px;width:40px;height:40px}
@@ -220,6 +224,7 @@ tbody tr[data-id]{cursor:pointer}tbody tr[data-id]:active,tbody tr[data-id]:hove
       <div class="zc" role="group" aria-label="Zoom"><button id="zin" aria-label="Zoomer">+</button><button id="zout" aria-label="Dézoomer">−</button><button id="zhome" aria-label="Vue du monde">⌂</button></div>
       <div class="scl" id="scl" aria-label="Échelle"><span id="sclt">1 000 km</span><div class="sb" id="sclb" style="width:80px"></div></div>
       <button class="fab" id="fab" aria-label="Lectures et couches"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="m3 13 9 5 9-5"/></svg><span id="fabn">1</span></button>
+      <div class="me" id="me"></div>
       <div class="mleg" id="mleg"></div>
       <div class="msg" id="msg">Chargement de la carte…</div>
     </div>
@@ -230,7 +235,7 @@ tbody tr[data-id]{cursor:pointer}tbody tr[data-id]:active,tbody tr[data-id]:hove
       </div>
       <p class="hint">Pincez pour zoomer, glissez pour vous déplacer, touchez une région ou un pays pour sa fiche.</p>
       <div class="blk"><h3>Aller à</h3>
-        <div class="goto"><button data-g="10,12,1.15">Monde</button><button data-g="2.5,46.6,9">France</button><button data-g="10.4,51.2,9">Allemagne</button><button data-g="-96,58,2.6">Canada</button><button data-g="-98,39,3.2">États-Unis</button><button data-g="8,22,4">Sahara</button><button data-g="-62,-5,4.5">Amazonie</button><button data-g="84,31,4.5">Himalaya</button><button data-g="69,35,7">Afghanistan</button><button data-g="-70,-18,4">Andes</button><button data-g="105,62,3">Sibérie</button><button data-g="133,-25,3.5">Australie</button><button data-g="-2,10,5">Afrique de l'Ouest</button><button data-g="80,22,4">Inde</button><button data-g="0.6,42.75,55">Pyrénées</button><button data-g="6.6,45.2,40">Alpes</button></div>
+        <div class="goto"><button id="locme" class="loc">◎ Autour de moi</button><button data-g="10,12,1.15">Monde</button><button data-g="2.5,46.6,9">France</button><button data-g="10.4,51.2,9">Allemagne</button><button data-g="-96,58,2.6">Canada</button><button data-g="-98,39,3.2">États-Unis</button><button data-g="8,22,4">Sahara</button><button data-g="-62,-5,4.5">Amazonie</button><button data-g="84,31,4.5">Himalaya</button><button data-g="69,35,7">Afghanistan</button><button data-g="-70,-18,4">Andes</button><button data-g="105,62,3">Sibérie</button><button data-g="133,-25,3.5">Australie</button><button data-g="-2,10,5">Afrique de l'Ouest</button><button data-g="80,22,4">Inde</button><button data-g="0.6,42.75,55">Pyrénées</button><button data-g="6.6,45.2,40">Alpes</button></div>
       </div>
       <details class="dd"><summary>Lire la carte en détail</summary><div class="in"><div id="ltitle" class="small" style="font-weight:700;color:var(--navy);margin-bottom:6px"></div><div id="legend"></div></div></details>
       <details class="dd"><summary>Autres couches</summary><div class="in"><select id="layer" aria-label="Autres couches"></select><p class="small" style="margin:8px 0 0">Débits, empreinte des mesures, couverture 2G à 5G, fixe, prix du smartphone… par région ou par pays.</p></div></details>
@@ -425,16 +430,30 @@ function route() {
 }
 addEventListener('hashchange', route);
 const panel = document.getElementById('panel');
-const openPanel = () => panel.classList.add('open'), closePanel = () => panel.classList.remove('open');
-document.getElementById('fab').addEventListener('click', () => panel.classList.toggle('open'));
+const openPanel = () => { panel.classList.add('open'); pushSheet(); };
+const closePanel = fromBack => { if (!panel.classList.contains('open')) return; panel.classList.remove('open'); if (!fromBack && sheetState && !sheet.classList.contains('on')) { sheetState = false; history.back(); } };
+swipeClose(panel, () => closePanel());
+document.getElementById('fab').addEventListener('click', () => panel.classList.contains('open') ? closePanel() : openPanel());
 document.getElementById('pclose').addEventListener('click', closePanel);
 ['gesturestart', 'gesturechange'].forEach(t => document.getElementById('mapbox').addEventListener(t, e => e.preventDefault()));
 
 /* ---------- sheet ---------- */
 const sheet = document.getElementById('sheet'), scrim = document.getElementById('scrim');
-function openSheet() { sheet.classList.add('on'); scrim.classList.add('on'); sheet.scrollTop = 0; }
-function closeSheet() { sheet.classList.remove('on'); scrim.classList.remove('on'); if (chart && sel) { chart.dispatchAction({type: 'downplay', name: sel}); sel = null; } }
+function openSheet() { sheet.classList.add('on'); scrim.classList.add('on'); sheet.scrollTop = 0; pushSheet(); }
+function closeSheet(fromBack) { if (!fromBack && sheetState && !panel.classList.contains('open')) { sheetState = false; history.back(); } sheet.classList.remove('on'); scrim.classList.remove('on'); if (chart && sel) { chart.dispatchAction({type: 'downplay', name: sel}); sel = null; } }
 document.getElementById('shx').addEventListener('click', closeSheet); scrim.addEventListener('click', closeSheet);
+/* swipe down to close a sheet (fiche or layers panel) */
+function swipeClose(el, close) {
+  let y0 = null, dy = 0;
+  el.addEventListener('touchstart', e => { if (el.scrollTop > 0 || e.touches.length !== 1) { y0 = null; return; } y0 = e.touches[0].clientY; dy = 0; el.style.transition = 'none'; }, {passive: true});
+  el.addEventListener('touchmove', e => { if (y0 == null) return; dy = Math.max(0, e.touches[0].clientY - y0); if (dy > 0) el.style.transform = `translateY(${dy}px)`; }, {passive: true});
+  el.addEventListener('touchend', () => { if (y0 == null) return; el.style.transition = ''; el.style.transform = ''; if (dy > 90) close(); y0 = null; });
+}
+swipeClose(sheet, () => closeSheet());
+/* the phone's back gesture closes an open sheet instead of leaving the app */
+let sheetState = false;
+function pushSheet() { if (!sheetState) { history.pushState({sheet: 1}, '', location.hash || '#carte'); sheetState = true; } }
+addEventListener('popstate', () => { if (sheetState) { sheetState = false; closeSheet(true); closePanel && closePanel(true); } });
 addEventListener('keydown', e => { if (e.key === 'Escape') closeSheet(); });
 
 /* ---------- constats tables ---------- */
@@ -572,7 +591,7 @@ function render() {
   }
   chart.setOption({
     tooltip: {show: !portrait(), trigger: 'item', formatter: tip, backgroundColor: 'rgba(11,21,51,.92)', borderWidth: 0, textStyle: {color: '#fff', fontFamily: 'Plus Jakarta Sans', fontSize: 13}},
-    series: [{type: 'map', map, roam: true, scaleLimit: {min: 1, max: 60}, aspectScale: .8, zoom: Z.zoom, center: Z.center || undefined, top: padT(), bottom: padB(), left: 4, right: 4, selectedMode: false,
+    series: [{type: 'map', map, roam: true, scaleLimit: {min: 1, max: 60}, aspectScale: .8, zoom: Z.zoom, center: Z.center || undefined, top: padT(), bottom: padB(), selectedMode: false,
       itemStyle: {borderColor: layer === 'terrain' ? 'rgba(90,90,90,.35)' : '#fff', borderWidth: map === 'adm1' ? .25 : .6}, label: {show: false},
       emphasis: {label: {show: false}, itemStyle: {areaColor: layer === 'terrain' ? 'rgba(11,29,92,.25)' : '#c6f05c', borderColor: '#0b1d5c'}}, data}]
   }, true);
@@ -664,13 +683,25 @@ function setLayer(k) { layer = k; view = LAYERS[k].v; sel = null; fillLayers(); 
 document.querySelectorAll('.reads button').forEach(b => b.addEventListener('click', () => { setLayer(LECT[b.dataset.l][1]); if (portrait()) closePanel(); }));
 layerSel.addEventListener('change', e => { if (e.target.value) { setLayer(e.target.value); if (portrait()) closePanel(); } });
 function readView() { if (!chart) return; const o = chart.getOption().series[0]; if (o) { Z.zoom = o.zoom || Z.zoom; if (o.center) Z.center = o.center.slice(); } }
-function applyView() { if (!chart) return; chart.setOption({series: [{zoom: Z.zoom, center: Z.center || undefined}]}); requestAnimationFrame(() => { overlay(); updScale(); }); }
+function applyView() { if (!chart) return; chart.setOption({series: [{zoom: Z.zoom, center: Z.center || undefined}]}); requestAnimationFrame(() => { overlay(); updScale(); placeMe(); }); }
 function zoomBy(f) { readView(); Z.zoom = Math.max(1, Math.min(60, Z.zoom * f)); applyView(); }
 document.getElementById('zin').addEventListener('click', () => zoomBy(1.6));
 document.getElementById('zout').addEventListener('click', () => zoomBy(1 / 1.6));
 document.getElementById('zhome').addEventListener('click', () => { Z = HOME(); applyView(); });
 document.querySelectorAll('.goto button').forEach(b => b.addEventListener('click', () => { const [lon, lat, z] = b.dataset.g.split(',').map(Number); Z = lon === 10 ? HOME() : {zoom: z, center: [lon, lat]}; applyView(); if (portrait()) closePanel(); }));
 
+let meLL = null;
+function placeMe() { const el = document.getElementById('me'); if (!meLL || !chart) { el.style.display = 'none'; return; } const p = chart.convertToPixel({seriesIndex: 0}, meLL); if (!p) return; el.style.display = 'block'; el.style.left = p[0] + 'px'; el.style.top = p[1] + 'px'; }
+document.getElementById('locme').addEventListener('click', () => {
+  const b = document.getElementById('locme');
+  if (!navigator.geolocation) { b.textContent = 'Position indisponible'; return; }
+  b.textContent = '◎ Recherche…';
+  navigator.geolocation.getCurrentPosition(pos => {
+    meLL = [pos.coords.longitude, pos.coords.latitude]; b.textContent = '◎ Autour de moi';
+    if (layer !== 'terrain' && LAYERS[layer].v !== 'r') setLayer('terrain');
+    Z = {zoom: 30, center: meLL.slice()}; applyView(); if (portrait()) closePanel();
+  }, () => { b.textContent = '◎ Position refusée'; setTimeout(() => b.textContent = '◎ Autour de moi', 2500); }, {enableHighAccuracy: false, timeout: 10000, maximumAge: 600000});
+});
 function afterRegions() {
   const all = Object.values(RS), scored = all.filter(r => r.rl);
   const groups = {};
@@ -691,7 +722,7 @@ if (!window.echarts || !echarts.getMap || !echarts.getMap('world')) {
   msg.textContent = 'La bibliothèque cartographique n\'a pas pu se charger. Les pages Constats, Pays et Méthode restent disponibles.';
 } else {
   chart = echarts.init(document.getElementById('map'), null, {renderer: 'canvas'});
-  chart.on('georoam', () => requestAnimationFrame(() => { readView(); overlay(); updScale(); }));
+  chart.on('georoam', () => requestAnimationFrame(() => { readView(); overlay(); updScale(); placeMe(); }));
   chart.on('click', p => { if (view === 'r' && RS && RS[p.name]) showRegion(p.name); else if (byNe[p.name]) showCountry(byNe[p.name].id); });
   const ro = new ResizeObserver(() => { chart.resize(); requestAnimationFrame(() => { overlay(); updScale(); placeScale(); }); }); ro.observe(document.getElementById('map'));
 }
