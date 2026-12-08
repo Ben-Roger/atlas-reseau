@@ -200,6 +200,7 @@ tbody tr[data-id]{cursor:pointer}tbody tr[data-id]:active,tbody tr[data-id]:hove
   .tabbar a{flex-direction:row;gap:6px;font-size:12px}.tabbar a span.ic{width:32px;height:24px}.tabbar a svg{width:18px;height:18px}
   .mtitle{padding:calc(6px + env(safe-area-inset-top)) 64px 12px max(14px,env(safe-area-inset-left))}
   .mtitle h1{font-size:18px}.mtitle p{font-size:11px;margin-top:1px}
+  .mtitle{background:linear-gradient(rgba(233,238,243,.92),rgba(233,238,243,0))}
   .fab{top:8px;width:40px;height:40px}
   .mleg{left:auto;right:10px;bottom:8px;max-width:min(560px,68vw);padding:6px 9px 5px}.mleg .lt{display:none}
   .chips{gap:3px 9px;font-size:11px}
@@ -502,11 +503,13 @@ const LECT = {terrain: ['r', 'terrain'], mat: ['c', 'hl'], cross: ['r', 'rbiv']}
 const portrait = () => innerWidth < 900;
 const tall = () => { const b = document.getElementById('map'); return b.clientHeight > b.clientWidth * .75; };
 function HOME() {
-  if (!tall()) return {zoom: innerWidth >= 900 ? 1.15 : 1, center: [10, 12]};
+  if (innerWidth >= 900) return {zoom: 1.15, center: [10, 12]};
+  const land = !tall();
   /* portrait: zoom so the inhabited world (60° S to 80° N) fills the height; pan with the finger */
   let z = 2.2;
-  if (chart) { try { const zz = chart.getOption().series[0].zoom || 1, a = chart.convertToPixel({seriesIndex: 0}, [0, 80]), b = chart.convertToPixel({seriesIndex: 0}, [0, -58]), h = document.getElementById('map').clientHeight - padT() - padB(); if (a && b && b[1] > a[1]) z = Math.max(1, Math.min(4, zz * h / (b[1] - a[1]))); } catch (e) {} }
-  return {zoom: z, center: [16, 12]};
+  if (chart) { try { const zz = chart.getOption().series[0].zoom || 1, a = chart.convertToPixel({seriesIndex: 0}, [0, 80]), b = chart.convertToPixel({seriesIndex: 0}, [0, -58]), h = document.getElementById('map').clientHeight - padT() - padB(); if (a && b && b[1] > a[1]) z = Math.max(1, Math.min(4, zz * h / (b[1] - a[1])));
+    if (land) { const l = chart.convertToPixel({seriesIndex: 0}, [-170, 0]), r = chart.convertToPixel({seriesIndex: 0}, [180, 0]), w = document.getElementById('map').clientWidth - 16; if (l && r && r[0] > l[0]) z = Math.max(1, Math.min(z, zz * w / (r[0] - l[0]))); } } catch (e) {} }
+  return {zoom: land ? z : z, center: land ? [5, 11] : [16, 12]};
 }
 let Z = {zoom: 1, center: [10, 12]};
 const OVL = [{f: 'usa_4g.png', b: [-180, -65, 17.5, 72]}, {f: 'canada_lte.png', b: [-141.1, -52.5, 41.6, 83.2]}, {f: 'germany_4g.png', b: [5.6, 15.3, 47.1, 55.2]}, {f: 'france_4g.png', b: [-5.3, 9.7, 41.2, 51.2]}];
@@ -597,8 +600,9 @@ function render() {
   }, true);
   legend(); requestAnimationFrame(() => { overlay(); updScale(); });
 }
-const padT = () => Math.max(10, document.querySelector('.mtitle').offsetHeight - 14);
-const padB = () => Math.max(10, Math.round(document.getElementById('mleg').offsetHeight * .45));
+const phoneLand = () => innerWidth < 900 && innerWidth > innerHeight;
+const padT = () => phoneLand() ? 30 : Math.max(10, document.querySelector('.mtitle').offsetHeight - 14);
+const padB = () => phoneLand() ? 6 : Math.max(10, Math.round(document.getElementById('mleg').offsetHeight * .45));
 function overlay() {
   if (!chart) return;
   if (!(view === 'r' && layer === 'terrain' && terrainImg && geoReady)) return;
