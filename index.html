@@ -1,0 +1,741 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b1d5c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Atlas réseau">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<title>Se connecter, et avec quoi ?</title>
+<meta name="claude:search" content="Webapp mobile : carte du monde qui compare le réseau mobile et fixe réellement disponible (mesures de débit, couverture des régulateurs, zones satellite) et l'accès au smartphone pays par pays. Pages constats, tableaux par pays, méthode et sources. Fracture numérique, zones blanches, atlas.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: atlas de poche, clair et chiffré, au ton d'une synthèse UX (TCE TrendIA).
+   PICTURE: la carte d'abord, plein écran mobile ; titre, échelle, légende posée sur l'Antarctique.
+   COLOUR and TYPE: marine #0b1d5c, citron #d0f878, lavande #c8b8f8, cyan pâle #c0f8f0, fond #f6f7f9 ; Plus Jakarta Sans.
+   LAYOUT: barre marine + onglets bas (mobile) ; pages Carte, Constats, Pays, Méthode ; listes longues en menus dépliants. */
+:root{color-scheme:light;--navy:#0b1d5c;--navy2:#13287a;--lime:#d0f878;--lav:#c8b8f8;--cy:#c0f8f0;--bg:#f6f7f9;--card:#fff;--ink:#0b1533;--mut:#5d6684;--rule:#e2e5ee;--red:#d64a2c;--tabh:64px;--barh:54px}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Plus Jakarta Sans",system-ui,sans-serif;-webkit-text-size-adjust:100%}
+body{overflow-x:clip;padding-bottom:calc(var(--tabh) + env(safe-area-inset-bottom))}
+h1,h2,h3{font-weight:800;line-height:1.1;letter-spacing:-.01em;margin:0;text-wrap:balance}
+a{color:var(--navy2)}
+button,select,input{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--navy2);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.small{font-size:13px;color:var(--mut)}
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;padding:4px 11px;border-radius:999px;background:var(--lime);color:var(--navy);letter-spacing:.01em}
+.pill.lav{background:var(--lav)}.pill.cy{background:var(--cy)}.pill.navy{background:var(--navy);color:var(--lime)}
+
+/* app bar */
+.appbar{position:sticky;top:0;z-index:30;height:calc(var(--barh) + env(safe-area-inset-top));padding:env(safe-area-inset-top) 14px 0;background:var(--navy);color:#fff;display:flex;align-items:center;gap:12px}
+.brand{display:flex;align-items:center;gap:9px;font-weight:800;font-size:15px;white-space:nowrap}
+.brand i{width:26px;height:26px;border-radius:8px;background:var(--lime);display:grid;place-items:center}
+.brand i svg{width:16px;height:16px}
+.brand span b{color:var(--lime)}
+.topnav{display:none;margin-left:auto;gap:4px}
+.topnav a{color:#fff;text-decoration:none;font-weight:600;font-size:14px;padding:8px 14px;border-radius:999px}
+.topnav a[aria-current=page]{background:var(--lime);color:var(--navy)}
+.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:40;height:calc(var(--tabh) + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom);background:#fff;border-top:1px solid var(--rule);display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}
+.tabbar a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;text-decoration:none;color:var(--mut);font-size:11px;font-weight:600}
+.tabbar a svg{width:22px;height:22px}
+.tabbar a span.ic{display:grid;place-items:center;width:44px;height:28px;border-radius:999px}
+.tabbar a[aria-current=page]{color:var(--navy)}
+.tabbar a[aria-current=page] span.ic{background:var(--lime)}
+@media(min-width:900px){.topnav{display:flex}.tabbar{display:none}body{padding-bottom:0}:root{--barh:60px}}
+
+.page{display:none}.page.on{display:block}
+.wrap{max-width:1180px;margin:0 auto;padding:22px 16px 40px}
+@media(min-width:900px){.wrap{padding:36px 28px 60px}}
+.ph{margin-bottom:18px}.ph h2{font-size:clamp(26px,5vw,38px);margin-top:10px}.ph p{margin:8px 0 0;color:var(--mut);max-width:70ch}
+
+/* map page */
+.atlas{display:grid;grid-template-columns:minmax(0,1fr)}
+@media(min-width:900px){.atlas{grid-template-columns:minmax(0,1fr) 360px;height:calc(100vh - var(--barh))}}
+.mapbox{position:relative;height:calc(100svh - var(--barh) - var(--tabh) - 66px - env(safe-area-inset-top) - env(safe-area-inset-bottom));min-height:360px;background:#e9eef3;overflow:hidden}
+@media(min-width:900px){.mapbox{height:100%}}
+
+#map{position:absolute;inset:0;touch-action:none;-webkit-user-select:none;user-select:none}
+html,body{overscroll-behavior:none}
+.toast{position:absolute;left:50%;top:46%;transform:translate(-50%,-50%);z-index:7;background:rgba(11,21,51,.86);color:#fff;font-size:13px;font-weight:600;padding:9px 14px;border-radius:999px;pointer-events:none;transition:opacity .6s;white-space:nowrap}
+.toast.off{opacity:0}
+.mtitle{position:absolute;top:0;left:0;right:0;z-index:5;pointer-events:none;padding:12px 14px 20px;background:linear-gradient(#e9eef3 0,#e9eef3 62%,rgba(233,238,243,0))}
+.mtitle h1{font-size:clamp(22px,5.6vw,38px);color:var(--navy);text-shadow:0 0 8px #e9eef3,0 0 3px #e9eef3}
+.mtitle p{margin:4px 0 0;font-size:clamp(12px,3.2vw,15px);font-weight:500;color:#2c3557;max-width:46ch;text-shadow:0 0 6px #e9eef3,0 0 2px #e9eef3}
+.mleg{position:absolute;left:10px;right:10px;bottom:10px;z-index:5;background:rgba(255,255,255,.9);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);border-radius:14px;padding:8px 10px 7px;box-shadow:0 2px 10px rgba(11,29,92,.12);pointer-events:none}
+.mleg .lt{font-size:11px;font-weight:800;color:var(--navy);text-transform:uppercase;letter-spacing:.04em;margin-bottom:5px;padding-right:110px}
+.chips{display:flex;flex-wrap:wrap;gap:4px 11px;font-size:11.5px;line-height:1.25;font-weight:500}
+.chips span{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.chips i{display:inline-block;width:14px;height:12px;border-radius:3px;flex:none;border:1px solid rgba(0,0,0,.08)}
+.scl{position:absolute;right:16px;z-index:6;font-size:11px;font-weight:700;color:var(--navy);text-align:right;pointer-events:none}
+.scl .sb{height:7px;border:2px solid var(--navy);border-top:0;margin-top:2px;background:linear-gradient(90deg,var(--navy) 0 50%,transparent 50%) bottom/100% 3px no-repeat}
+.msg{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:20px;color:var(--mut);pointer-events:none;z-index:4;font-weight:600}
+.zc{position:absolute;right:10px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:6px;z-index:6}
+.zc button{width:38px;height:38px;border-radius:12px;border:0;background:rgba(255,255,255,.92);box-shadow:0 1px 6px rgba(11,29,92,.18);font-size:20px;font-weight:700;color:var(--navy);cursor:pointer}
+@media(max-width:899px){.zc{display:none}}
+.panel{background:var(--bg);padding:12px 14px 24px}
+@media(min-width:900px){.panel{overflow:auto;border-left:1px solid var(--rule);padding:18px}}
+.reads{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.reads button{border:0;background:#fff;border-radius:14px;padding:9px 8px;text-align:left;cursor:pointer;line-height:1.2;font-size:13px;font-weight:600;box-shadow:0 1px 0 var(--rule);min-height:46px;display:flex;gap:7px;align-items:center}
+.reads button b{flex:none;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:var(--bg);font-size:13px}
+.reads button[aria-pressed=true]{background:var(--navy);color:#fff}
+.reads button[aria-pressed=true] b{background:var(--lime);color:var(--navy)}
+.blk{background:#fff;border-radius:18px;padding:14px;margin-top:12px}
+.blk h3{font-size:15px;margin-bottom:8px}
+.goto{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px;margin:0 -14px;padding:0 14px}
+.goto::-webkit-scrollbar{display:none}
+.goto button{flex:none;min-height:36px;padding:4px 13px;border-radius:999px;border:1px solid var(--rule);background:#fff;font-size:13px;font-weight:600;cursor:pointer}
+.goto button:active{background:var(--lime)}
+select{width:100%;min-height:44px;padding:8px 12px;border:1px solid var(--rule);border-radius:12px;background:#fff;font-size:15px}
+.hint{font-size:12.5px;color:var(--mut);margin:10px 2px 0}
+
+/* legend detail */
+.key{display:grid;grid-template-columns:40px minmax(0,1fr);gap:8px 10px;align-items:center;font-size:13.5px;line-height:1.3}
+.key i{display:block;width:40px;height:24px;border-radius:6px;border:1px solid rgba(0,0,0,.08)}.key b{display:block;font-size:13.5px}.key span{color:var(--mut);font-size:12.5px}
+.keyh{font-size:11px;color:var(--navy);margin:14px 0 6px;font-weight:800;letter-spacing:.05em}
+.lg5{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:13px}.lg5 i{display:inline-block;width:14px;height:14px;vertical-align:-2px;margin-right:5px;border-radius:3px}
+.ramp{height:12px;margin:6px 0 4px;border-radius:6px}.rlab{display:flex;justify-content:space-between;font-size:12.5px;color:var(--mut)}
+.biv{display:grid;grid-template-columns:auto 120px;gap:6px 10px;align-items:center;font-size:12.5px}
+.bgrid{display:grid;grid-template-columns:repeat(3,40px);grid-template-rows:repeat(3,40px)}
+.ylab{writing-mode:vertical-rl;transform:rotate(180deg);text-align:center;color:var(--mut)}
+
+/* dropdowns */
+details.dd{background:#fff;border-radius:18px;margin-top:10px;overflow:hidden}
+details.dd>summary{list-style:none;cursor:pointer;padding:14px 46px 14px 16px;font-weight:700;position:relative;min-height:52px;display:flex;align-items:center;gap:10px}
+details.dd>summary::-webkit-details-marker{display:none}
+details.dd>summary::after{content:"";position:absolute;right:16px;top:50%;width:22px;height:22px;margin-top:-11px;border-radius:50%;background:var(--bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230b1d5c' stroke-width='3' stroke-linecap='round'%3E%3Cpath d='M7 10l5 5 5-5'/%3E%3C/svg%3E") center/14px no-repeat;transition:transform .2s}
+details.dd[open]>summary::after{transform:rotate(180deg);background-color:var(--lime)}
+details.dd>summary .cnt{margin-left:auto;font-size:12px;font-weight:700;color:var(--mut);background:var(--bg);border-radius:999px;padding:2px 9px}
+details.dd .in{padding:0 16px 16px}
+details.dd p{margin:0 0 8px;font-size:14.5px}
+
+/* tables */
+.tbl{overflow-x:auto;margin:0 -16px;padding:0 16px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:9px 6px;border-bottom:1px solid var(--rule);text-align:left;vertical-align:middle}
+th{font-size:11.5px;color:var(--mut);font-weight:700;text-transform:uppercase;letter-spacing:.03em}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+tbody tr[data-id]{cursor:pointer}tbody tr[data-id]:active,tbody tr[data-id]:hover{background:#f3f6e6}
+.lv{display:inline-grid;place-items:center;min-width:26px;height:22px;border-radius:7px;font-size:12px;font-weight:800;color:#fff;padding:0 5px}
+.dot{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px}
+
+/* key figures & cards */
+.kf{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+@media(min-width:900px){.kf{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.kf div{border-radius:20px;padding:16px 14px;background:#fff}
+.kf div:nth-child(1){background:var(--lime)}.kf div:nth-child(2){background:var(--lav)}.kf div:nth-child(3){background:var(--cy)}.kf div:nth-child(4){background:var(--navy);color:#fff}
+.kf b{display:block;font-size:clamp(30px,8vw,44px);font-weight:800;line-height:1;letter-spacing:-.02em}
+.kf span{display:block;font-size:13px;font-weight:500;margin-top:8px;line-height:1.35}
+.cards{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;margin-top:10px}
+@media(min-width:760px){.cards.c2{grid-template-columns:repeat(2,minmax(0,1fr))}.cards.c3{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.cd{background:#fff;border-radius:20px;padding:16px}
+.cd .hd{display:flex;gap:10px;align-items:center;margin-bottom:8px}
+.lb{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:15px;background:var(--navy);color:var(--lime)}
+.lb.l{background:var(--lime);color:var(--navy)}.lb.v{background:var(--lav);color:var(--navy)}.lb.c{background:var(--cy);color:var(--navy)}
+.cd h3{font-size:17px}.cd p{margin:0;font-size:14px}
+.cd .nums{display:flex;gap:14px;margin:10px 0 0;flex-wrap:wrap}.cd .nums b{display:block;font-size:24px;font-weight:800;line-height:1}.cd .nums span{font-size:12px;color:var(--mut)}
+.cd .go{margin-top:12px;min-height:40px;border:0;border-radius:999px;background:var(--navy);color:#fff;font-weight:700;font-size:13px;padding:6px 16px;cursor:pointer}
+.sec{margin-top:28px}.sec>h3{font-size:20px;margin-bottom:4px}.sec>p{margin:0 0 6px;color:var(--mut);font-size:14px}
+.search{display:flex;gap:8px;margin-bottom:6px;flex-wrap:wrap}
+.search input{flex:1 1 200px;min-height:46px;padding:8px 14px;border:1px solid var(--rule);border-radius:999px;background:#fff;font-size:16px}
+.search select{flex:0 1 210px;width:auto;border-radius:999px}
+.steps{display:grid;gap:10px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:900px){.steps{grid-template-columns:repeat(5,minmax(0,1fr))}}
+.steps .cd{border-top:5px solid var(--c)}
+.steps .q{font-size:12.5px;color:var(--mut);margin:6px 0 4px}
+.src li{margin-bottom:8px;font-size:14px}
+.srcl{display:grid;gap:8px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:760px){.srcl{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.srci{display:block;background:#fff;border-radius:18px;padding:14px 16px;text-decoration:none;color:var(--ink);border:1px solid transparent}
+.srci:hover,.srci:active{border-color:var(--navy2)}
+.srci b{display:block;font-size:15px;line-height:1.3}.srci span{display:block;font-size:13.5px;color:var(--mut);margin-top:4px}
+.srci em{display:inline-block;margin-top:8px;font-style:normal;font-size:12px;font-weight:700;color:var(--navy);background:var(--lime);border-radius:999px;padding:2px 10px;overflow-wrap:anywhere}.src{padding-left:18px;margin:0}
+
+/* sheet */
+.scrim{position:fixed;inset:0;background:rgba(11,21,51,.35);z-index:50;opacity:0;pointer-events:none;transition:opacity .2s}
+.scrim.on{opacity:1;pointer-events:auto}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:51;max-height:82svh;overflow:auto;background:#fff;border-radius:24px 24px 0 0;padding:8px 18px calc(24px + env(safe-area-inset-bottom));transform:translateY(105%);transition:transform .25s ease;box-shadow:0 -6px 30px rgba(11,29,92,.2)}
+.sheet.on{transform:none}
+@media(min-width:900px){.sheet{left:auto;right:24px;bottom:24px;width:440px;border-radius:24px;max-height:calc(100vh - 110px)}}
+.grab{width:44px;height:5px;border-radius:3px;background:var(--rule);margin:2px auto 8px}
+.shx{position:sticky;top:0;float:right;width:36px;height:36px;border-radius:50%;border:0;background:var(--bg);font-size:18px;cursor:pointer;color:var(--navy);font-weight:700}
+.sheet h3{font-size:24px;padding-right:44px}.sheet .ctry{font-size:13px;color:var(--mut);margin-top:3px}
+.badges{display:flex;gap:6px;margin:10px 0;flex-wrap:wrap}
+.badge{padding:5px 11px;font-size:12.5px;font-weight:700;color:#fff;border-radius:999px}
+.diag{font-size:14.5px;margin:0 0 8px;background:var(--bg);border-radius:12px;padding:10px 12px;font-weight:500}
+.row{display:grid;grid-template-columns:8em minmax(0,1fr) 5em;gap:8px;align-items:center;font-size:13px;margin:6px 0}
+.bar{height:8px;background:var(--bg);border-radius:4px;overflow:hidden}.bar i{display:block;height:100%;background:var(--navy2);border-radius:4px}
+.row .v{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;font-weight:600}
+.sub{font-weight:800;font-size:12px;margin:16px 0 4px;color:var(--navy);text-transform:uppercase;letter-spacing:.04em}
+.btn2{min-height:42px;padding:6px 14px;border:0;border-radius:999px;background:var(--lime);color:var(--navy);font-weight:700;cursor:pointer;margin-top:12px}
+
+/* ---------- mobile: the map takes the whole screen ---------- */
+.fab{display:none}
+.ptop{display:none}
+@media(max-width:899px){
+  .appbar{display:none}
+  body.map-on{overflow:hidden;height:100dvh}
+  .mapbox{height:calc(100vh - var(--tabh) - env(safe-area-inset-bottom));height:calc(100dvh - var(--tabh) - env(safe-area-inset-bottom));min-height:0}
+  .mtitle{padding:calc(10px + env(safe-area-inset-top)) 64px 18px 14px}
+  .fab{display:flex;position:absolute;top:calc(12px + env(safe-area-inset-top));right:12px;z-index:8;width:46px;height:46px;border:0;border-radius:15px;background:var(--navy);color:var(--lime);align-items:center;justify-content:center;box-shadow:0 3px 12px rgba(11,29,92,.3);cursor:pointer}
+  .fab svg{width:22px;height:22px}
+  .fab span{position:absolute;right:-5px;bottom:-5px;width:20px;height:20px;border-radius:50%;background:var(--lime);color:var(--navy);font-size:11.5px;font-weight:800;display:grid;place-items:center;border:2px solid #fff}
+  .panel{position:fixed;left:0;right:0;bottom:calc(var(--tabh) + env(safe-area-inset-bottom));z-index:45;max-height:72dvh;overflow:auto;border-radius:24px 24px 0 0;box-shadow:0 -6px 30px rgba(11,29,92,.25);padding:6px 14px 18px;transform:translateY(115%);transition:transform .25s ease}
+  .panel.open{transform:none}
+  .ptop{display:flex;align-items:center;justify-content:space-between;position:sticky;top:-6px;background:var(--bg);padding:8px 0 10px;z-index:2;font-size:16px}
+  .ptop .shx{float:none;position:static}
+  .hint{display:none}
+  .wrap{padding-top:calc(18px + env(safe-area-inset-top))}
+}
+@media(max-width:899px) and (orientation:landscape){
+  .mtitle{padding:calc(6px + env(safe-area-inset-top)) 64px 12px max(14px,env(safe-area-inset-left))}
+  .mtitle h1{font-size:18px}.mtitle p{font-size:11px;margin-top:1px}
+  .fab{top:8px;width:40px;height:40px}
+  .mleg{left:auto;right:10px;bottom:8px;max-width:min(560px,68vw);padding:6px 9px 5px}.mleg .lt{display:none}
+  .chips{gap:3px 9px;font-size:11px}
+  .scl{right:auto;left:16px;bottom:12px!important}
+  .panel{max-height:85dvh;left:auto;width:min(420px,90vw);border-radius:24px 0 0 0}
+}
+</style>
+</head>
+<body>
+
+<header class="appbar">
+  <div class="brand"><i><svg viewBox="0 0 24 24" fill="none" stroke="#0b1d5c" stroke-width="2.6" stroke-linecap="round"><path d="M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0"/><circle cx="12" cy="19.2" r="1.3" fill="#0b1d5c"/></svg></i><span>Atlas <b>réseau</b> &amp; smartphone</span></div>
+  <nav class="topnav" aria-label="Pages"><a href="#carte">Carte</a><a href="#constats">Constats</a><a href="#pays">Pays</a><a href="#methode">Méthode</a><a href="#sources">Sources</a></nav>
+</header>
+
+<!-- CARTE -->
+<section class="page" id="p-carte" aria-label="Carte">
+  <div class="atlas">
+    <div class="mapbox" id="mapbox">
+      <div id="map"></div>
+      <div class="mtitle"><h1>Se connecter, et avec quoi ?</h1><p>Le réseau manque sur près de la moitié des terres, le smartphone dans des pays entiers</p></div>
+      <div class="zc" role="group" aria-label="Zoom"><button id="zin" aria-label="Zoomer">+</button><button id="zout" aria-label="Dézoomer">−</button><button id="zhome" aria-label="Vue du monde">⌂</button></div>
+      <div class="scl" id="scl" aria-label="Échelle"><span id="sclt">1 000 km</span><div class="sb" id="sclb" style="width:80px"></div></div>
+      <button class="fab" id="fab" aria-label="Lectures et couches"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="m3 13 9 5 9-5"/></svg><span id="fabn">1</span></button>
+      <div class="mleg" id="mleg"></div>
+      <div class="msg" id="msg">Chargement de la carte…</div>
+    </div>
+    <div class="panel" id="panel" aria-label="Lectures et couches">
+      <div class="ptop"><b>Lectures et couches</b><button class="shx" id="pclose" aria-label="Fermer">✕</button></div>
+      <div class="reads" role="group" aria-label="Lecture">
+        <button data-l="terrain" aria-pressed="true"><b>1</b>Le réseau sur le terrain</button><button data-l="mat" aria-pressed="false"><b>2</b>L'accès au smartphone</button><button data-l="cross" aria-pressed="false"><b>3</b>Réseau × smartphone</button>
+      </div>
+      <p class="hint">Pincez pour zoomer, glissez pour vous déplacer, touchez une région ou un pays pour sa fiche.</p>
+      <div class="blk"><h3>Aller à</h3>
+        <div class="goto"><button data-g="10,12,1.15">Monde</button><button data-g="2.5,46.6,9">France</button><button data-g="10.4,51.2,9">Allemagne</button><button data-g="-96,58,2.6">Canada</button><button data-g="-98,39,3.2">États-Unis</button><button data-g="8,22,4">Sahara</button><button data-g="-62,-5,4.5">Amazonie</button><button data-g="84,31,4.5">Himalaya</button><button data-g="69,35,7">Afghanistan</button><button data-g="-70,-18,4">Andes</button><button data-g="105,62,3">Sibérie</button><button data-g="133,-25,3.5">Australie</button><button data-g="-2,10,5">Afrique de l'Ouest</button><button data-g="80,22,4">Inde</button><button data-g="0.6,42.75,55">Pyrénées</button><button data-g="6.6,45.2,40">Alpes</button></div>
+      </div>
+      <details class="dd"><summary>Lire la carte en détail</summary><div class="in"><div id="ltitle" class="small" style="font-weight:700;color:var(--navy);margin-bottom:6px"></div><div id="legend"></div></div></details>
+      <details class="dd"><summary>Autres couches</summary><div class="in"><select id="layer" aria-label="Autres couches"></select><p class="small" style="margin:8px 0 0">Débits, empreinte des mesures, couverture 2G à 5G, fixe, prix du smartphone… par région ou par pays.</p></div></details>
+    </div>
+  </div>
+</section>
+
+<!-- CONSTATS -->
+<section class="page" id="p-constats" aria-label="Constats">
+  <div class="wrap">
+    <div class="ph"><span class="pill">Chiffres clés et constats</span><h2>Ce que montre l'atlas</h2><p>Deux potentiels mis en regard : le réseau, là où l'on peut réellement se connecter, et le smartphone, c'est-à-dire qui peut s'en équiper.</p></div>
+    <div class="kf" id="kf"></div>
+    <div class="cards c3" style="margin-top:14px">
+      <div class="cd"><div class="hd"><span class="lb l">A</span><h3>Le terrain d'abord</h3></div><p>Un tiers des terres a un réseau mesuré ou probable. Près de la moitié n'est joignable que par satellite : grand froid, déserts, forêts tropicales, hautes montagnes.</p></div>
+      <div class="cd"><div class="hd"><span class="lb v">B</span><h3>Le smartphone, frein invisible</h3></div><p>Dans de nombreux pays, le réseau est là mais le téléphone reste rare ou coûte plusieurs mois de revenu.</p></div>
+      <div class="cd"><div class="hd"><span class="lb c">C</span><h3>Des pays coupés en deux</h3></div><p>Un bon niveau national peut cacher des régions entières mal desservies : les écarts internes atteignent quatre crans.</p></div>
+    </div>
+    <div class="sec"><h3>Réseau prêt, terminaux en retard</h3><p>Note smartphone au moins un cran sous la note réseau : le téléphone ou son prix est le goulot.</p>
+      <details class="dd"><summary>Voir les pays <span class="cnt" id="nA"></span></summary><div class="in"><div class="tbl"><table><thead><tr><th>Pays</th><th class="n">Réseau</th><th class="n">Smartphone</th><th class="n">iPhone, mois</th></tr></thead><tbody id="gapA"></tbody></table></div></div></details></div>
+    <div class="sec"><h3>Terminaux prêts, réseau en retard</h3><p>Note réseau au moins deux crans sous la note smartphone. Plusieurs valeurs 5G nulles datent de 2021.</p>
+      <details class="dd"><summary>Voir les pays <span class="cnt" id="nB"></span></summary><div class="in"><div class="tbl"><table><thead><tr><th>Pays</th><th class="n">Réseau</th><th class="n">Smartphone</th><th class="n">4G</th></tr></thead><tbody id="gapB"></tbody></table></div></div></details></div>
+    <div class="sec"><h3>Les plus forts contrastes internes</h3><p>Pays d'au moins trois régions notées, classés par écart entre leur meilleure et leur pire région.</p>
+      <details class="dd"><summary>Voir les 30 premiers <span class="cnt" id="nS"></span></summary><div class="in"><div class="tbl"><table><thead><tr><th>Pays</th><th>Meilleure région</th><th>Pire région</th><th class="n">Écart</th></tr></thead><tbody id="spread"><tr><td colspan="4" class="small">Chargement des mesures régionales…</td></tr></tbody></table></div></div></details></div>
+    <p class="small" style="margin-top:18px">Touchez une ligne pour ouvrir la fiche du pays.</p>
+  </div>
+</section>
+
+<!-- PAYS -->
+<section class="page" id="p-pays" aria-label="Pays">
+  <div class="wrap">
+    <div class="ph"><span class="pill lav">Tableaux par pays</span><h2>220 pays et territoires</h2><p>Notes de 1 (meilleur) à 5. Réseau : couverture 2G à 5G, fixe et débits. Smartphone : équipement, pouvoir d'achat et usage.</p></div>
+    <div class="search"><input type="search" id="q" placeholder="Chercher un pays" autocomplete="off" aria-label="Chercher un pays"><select id="sort" aria-label="Trier"><option value="fr">Ordre alphabétique</option><option value="nl">Meilleur réseau</option><option value="hl">Smartphone le plus accessible</option><option value="gap">Plus grand décalage</option></select></div>
+    <div id="ctables"></div>
+    <div class="sec"><h3>Pays détaillés par leur régulateur</h3><p>Là où les régulateurs publient des cartes de couverture ouvertes, la carte descend sous la règle mondiale.</p>
+      <div class="cards c2" id="detailed"></div></div>
+  </div>
+</section>
+
+<!-- METHODE -->
+<section class="page" id="p-methode" aria-label="Méthode">
+  <div class="wrap">
+    <div class="ph"><span class="pill cy">Méthode et sources</span><h2>Comment la carte est construite</h2><p>Une seule règle, appliquée de la même façon à chaque maille de 10 km, du Sahara à la Lozère. On s'arrête à la première question à laquelle on peut répondre oui.</p></div>
+    <div class="steps">
+      <div class="cd" style="--c:#1f5f7a"><div class="hd"><span class="lb">1</span><h3>Réseau mesuré</h3></div><div class="q">Des tests de débit ont-ils eu lieu dans la maille ?</div><p>Oui : couleur selon le débit médian mesuré. C'est une observation, pas une estimation.</p></div>
+      <div class="cd" style="--c:#9cbfb0"><div class="hd"><span class="lb">2</span><h3>Réseau probable</h3></div><div class="q">Une mesure existe-t-elle à moins de 20 km ?</div><p>Oui : une antenne couvre en général 5 à 30 km. On suppose donc la maille couverte.</p></div>
+      <div class="cd" style="--c:#7d6aa0"><div class="hd"><span class="lb">3</span><h3>Zone satellite</h3></div><div class="q">La maille est-elle dans un milieu sans antennes ?</div><p>Désert, forêt tropicale dense, montagne ou grand froid, sans aucune mesure autour : seule une liaison satellitaire est réaliste. Les hachures indiquent la cause.</p></div>
+      <div class="cd" style="--c:#9a9a9a"><div class="hd"><span class="lb">4</span><h3>Aucune donnée</h3></div><div class="q">Le pays publie-t-il des mesures ouvertes ?</div><p>Non (Russie, Iran, Biélorussie, Cuba, Corée du Nord) : on le dit. Les règles géographiques s'y appliquent quand même.</p></div>
+      <div class="cd" style="--c:#d9ccb0"><div class="hd"><span class="lb">5</span><h3>Réseau incertain</h3></div><div class="q">Sinon</div><p>Milieu accessible mais personne n'a rien mesuré à 20 km : savane, steppe, campagne très peu peuplée. Au mieux une couverture ponctuelle.</p></div>
+    </div>
+
+    <div class="sec"><h3>Questions fréquentes</h3>
+      <details class="dd"><summary>D'où viennent les mesures ?</summary><div class="in"><p>Des tests Speedtest lancés volontairement par les utilisateurs, agrégés par Ookla en tuiles d'environ 600 m et publiés en données ouvertes chaque trimestre : 3,4 millions de tuiles mobiles et 6,4 millions de tuiles fixes au 2e trimestre 2026.</p></div></details>
+      <details class="dd"><summary>Pourquoi 20 km ?</summary><div class="in"><p>C'est l'ordre de grandeur de la portée d'un site mobile en zone rurale. En dessous, l'absence de test traduit surtout l'absence d'utilisateur, pas l'absence de réseau.</p></div></details>
+      <details class="dd"><summary>Comment sait-on où sont les déserts et les montagnes ?</summary><div class="in"><p>Grâce à deux références mondiales : les biomes du WWF (Terrestrial Ecoregions of the World) et les grands ensembles de Natural Earth (déserts, chaînes de montagnes). Le relief vient d'un modèle numérique de terrain mondial (Terrain Tiles, assemblées à partir du SRTM de la NASA, d'ETOPO et de relevés nationaux) : est classée montagne toute zone d'environ 25 km de côté située en moyenne au-dessus de 2 500 m, ou présentant plus de 1 000 m de dénivelé entre son point le plus bas et son point le plus haut. Ces références sont identiques pour tous les pays, transparents ou non.</p></div></details>
+      <details class="dd"><summary>« Zone satellite », est-ce une mesure ?</summary><div class="in"><p>Non, c'est une déduction, d'où les hachures. Une mesure réelle l'emporte toujours : une oasis ou une piste où l'on a testé apparaît en couleur au milieu du désert.</p></div></details>
+      <details class="dd"><summary>Pourquoi la Russie n'est-elle pas blanche ?</summary><div class="in"><p>Elle ne publie pas de mesures ouvertes, mais on sait où se trouvent la taïga sibérienne, la toundra et les montagnes. Ces zones passent en « zone satellite » ; le reste du pays est marqué « aucune donnée disponible ».</p></div></details>
+      <details class="dd"><summary>Que sont les points dans le désert ?</summary><div class="in"><p>Des îlots connectés : des mailles où le réseau a été mesuré alors que moins de 15 % du voisinage (50 km alentour) l'est, dans un milieu classé zone satellite. Ce sont les oasis, les pistes, les villes minières ou les bases. On en compte environ 10 500 dans le monde.</p></div></details>
+      <details class="dd"><summary>Pourquoi certains pays sont-ils plus détaillés ?</summary><div class="in"><p>Parce que leurs régulateurs publient des cartes de couverture en données ouvertes, qu'on superpose à la règle mondiale. France (Arcep) : les quatre opérateurs en 4G, maille de 500 m ; 0,6 % du territoire sans aucun opérateur, surtout Pyrénées, Alpes et Corse. Allemagne (Bundesnetzagentur) : nombre d'opérateurs en 4G/5G ; 0,9 % sans aucun. Canada (CRTC) : nombre de réseaux LTE ; 78 % du territoire, presque tout le Grand Nord, sans aucun réseau. États-Unis (FCC) : part de chaque comté couverte en 4G, ce qui est moins fin. Ce sont des couvertures déclarées par les opérateurs et contrôlées par les régulateurs, pas des mesures. Le Royaume-Uni ne publie pas l'équivalent ; les autres pays européens seront ajoutés au fil des publications.</p></div></details>
+      <details class="dd"><summary>Et le smartphone ?</summary><div class="in"><p>L'accès aux smartphones (possession, prix rapporté au revenu, usage d'Internet) n'est publié qu'à l'échelle des pays. Il est noté de 1 à 5 dans la lecture 2 et croisé avec le réseau dans la lecture 3.</p></div></details>
+    </div>
+
+    <div class="sec"><h3>Calculs et limites</h3>
+      <details class="dd"><summary>Note réseau régionale</summary><div class="in"><p>Calculée à partir de 3,4 millions de tuiles mobiles et 6,4 millions de tuiles fixes d'environ 600 m, rattachées à leur région. Trois composantes : débit mobile médian pondéré par le nombre de tests, plafonné à 150 Mbit/s (35 %) ; débit fixe médian plafonné à 250 Mbit/s (15 %) ; empreinte, c'est-à-dire la part du territoire (mailles de 2,5 km) où au moins un test mobile a eu lieu, en échelle logarithmique de 0,1 % à 50 % (50 %). Une région avec moins de 30 tests mobiles n'est pas notée et reprend, en teinte atténuée, la note de son pays. <span id="cov"></span></p></div></details>
+      <details class="dd"><summary>Notes nationales : réseau et smartphone</summary><div class="in"><p>Réseau : couverture 4G (35 %), 5G (20 %), 3G (10 %), abonnements fixes pour 100 habitants plafonnés à 40 (20 %), débits médians nationaux (15 %).</p><p>Smartphone, trois critères : <b>équipement</b>, part de la population qui possède un téléphone mobile (35 %) ; <b>pouvoir d'achat</b>, prix d'un smartphone à 150 $ et d'un haut de gamme à 1 000 $ rapporté au revenu mensuel moyen, en échelle logarithmique (35 %) ; <b>usage</b>, part de la population qui utilise Internet (30 %).</p><p>Pour toutes les notes : ≥ 0,85 → 1 ; ≥ 0,70 → 2 ; ≥ 0,55 → 3 ; ≥ 0,40 → 4 ; sinon 5.</p></div></details>
+      <details class="dd"><summary>Règle géographique, en détail</summary><div class="in"><p>Une maille sans aucune mesure à 20 km (ou située dans un pays sans données ouvertes) est classée « zone satellite » si elle se trouve dans un désert (biome WWF « déserts et broussailles xériques » ou désert Natural Earth), une forêt tropicale dense (biomes WWF forêts tropicales humides, conifères tropicaux, mangroves), un relief difficile (altitude moyenne au-dessus de 2 500 m ou dénivelé de plus de 1 000 m sur environ 25 km, d'après les Terrain Tiles), ou en grand froid (toundra, glace, taïga au-delà de 60° N ou à l'est de l'Oural). C'est une estimation, d'où les hachures ; une mesure réelle l'emporte toujours.</p></div></details>
+      <details class="dd"><summary>Limites</summary><div class="in"><ul class="src">
+        <li>Russie, Iran, Biélorussie, Cuba et Corée du Nord sont quasiment absents des données ouvertes d'Ookla : ces pays restent à l'échelle nationale. L'inventaire des antennes OpenCelliD pourra combler ce manque.</li>
+        <li>La Chine est sous-représentée (Speedtest y est restreint) : ses notes régionales reposent sur moins de mesures.</li>
+        <li>L'empreinte montre où des gens testent : un désert vide et un désert sans réseau se ressemblent. C'est voulu, car la carte montre l'accès sur le territoire.</li>
+        <li>Le smartphone n'existe qu'à l'échelle nationale ; la lecture 3 croise donc réseau régional et smartphone national.</li>
+        <li>La maille du relief (environ 25 km) ne voit pas les gorges étroites et les moyennes montagnes (Lozère, Corbières) ; en France, les cartes des opérateurs prennent le relais.</li>
+        <li>L'échelle graphique est juste le long du parallèle au centre de l'écran : la projection étire les hautes latitudes.</li></ul></div></details>
+    </div>
+
+    <p class="small" style="margin-top:22px">Toutes les sources, avec leurs liens, sont regroupées dans la page <a href="#sources">Sources</a>.</p>
+  </div>
+</section>
+
+<!-- SOURCES -->
+<section class="page" id="p-sources" aria-label="Sources">
+  <div class="wrap">
+    <div class="ph"><span class="pill navy">Sources</span><h2>Toutes les sources</h2><p>12 sources ouvertes, chacune avec le lien vers son site. Indices, seuils et règle géographique : construction propre à ce prototype.</p></div>
+    <div class="sec"><h3>Mesures de débit</h3><div class="srcl">
+      <a class="srci" href="https://registry.opendata.aws/speedtest-global-performance/" target="_blank" rel="noopener"><b>Ookla — Speedtest® by Ookla® Global Fixed and Mobile Network Performance Maps</b><span>Tuiles d&#x27;environ 600 m, 2e trimestre 2026, d&#x27;après l&#x27;analyse par Ookla des données Speedtest Intelligence®. Consultées le 7 décembre 2026.</span><em>registry.opendata.aws ↗</em></a>
+      <a class="srci" href="https://en.wikipedia.org/wiki/List_of_countries_by_Internet_connection_speeds" target="_blank" rel="noopener"><b>Ookla — Speedtest Global Index</b><span>Débits médians nationaux, mars 2026 (relevé via Wikipédia).</span><em>en.wikipedia.org ↗</em></a>
+    </div></div>
+    <div class="sec"><h3>Couverture des régulateurs</h3><div class="srcl">
+      <a class="srci" href="https://www.data.gouv.fr/fr/datasets/mon-reseau-mobile/" target="_blank" rel="noopener"><b>Arcep — Mon réseau mobile (France)</b><span>Couverture 4G théorique des quatre opérateurs, 2e trimestre 2026.</span><em>data.gouv.fr ↗</em></a>
+      <a class="srci" href="https://gigabitgrundbuch.bund.de/" target="_blank" rel="noopener"><b>Bundesnetzagentur — Mobilfunk-Monitoring (Allemagne)</b><span>Couverture 4G/5G par nombre d&#x27;opérateurs, fin juin 2026.</span><em>gigabitgrundbuch.bund.de ↗</em></a>
+      <a class="srci" href="https://crtc.gc.ca/eng/publications/reports/PolicyMonitoring/mob.htm" target="_blank" rel="noopener"><b>CRTC — Rapport de surveillance des communications (Canada)</b><span>Disponibilité du LTE par nombre de réseaux, fin 2025.</span><em>crtc.gc.ca ↗</em></a>
+      <a class="srci" href="https://broadbandmap.fcc.gov/data-download/nationwide-data" target="_blank" rel="noopener"><b>FCC — National Broadband Map (États-Unis)</b><span>Résumé de la couverture mobile par géographie (comtés, États), juin 2026.</span><em>broadbandmap.fcc.gov ↗</em></a>
+    </div></div>
+    <div class="sec"><h3>Indicateurs nationaux</h3><div class="srcl">
+      <a class="srci" href="https://ourworldindata.org/grapher/population-covered-by-mobile-network-by-network-capability" target="_blank" rel="noopener"><b>UIT via Our World in Data — couverture 2G à 5G</b><span>Part de la population couverte par type de réseau mobile ; abonnements fixes, usage d&#x27;Internet et possession d&#x27;un mobile proviennent de la même base UIT.</span><em>ourworldindata.org ↗</em></a>
+      <a class="srci" href="https://ourworldindata.org/grapher/gdp-per-capita-worldbank-constant-usd" target="_blank" rel="noopener"><b>Banque mondiale via Our World in Data — PIB par habitant</b><span>Sert à exprimer le prix d&#x27;un smartphone en mois de revenu moyen.</span><em>ourworldindata.org ↗</em></a>
+    </div></div>
+    <div class="sec"><h3>Géographie</h3><div class="srcl">
+      <a class="srci" href="https://www.naturalearthdata.com/" target="_blank" rel="noopener"><b>Natural Earth — limites administratives et grands ensembles</b><span>Pays, régions (admin-1), comtés américains, déserts et chaînes de montagnes, au 1/10 M.</span><em>naturalearthdata.com ↗</em></a>
+      <a class="srci" href="https://registry.opendata.aws/terrain-tiles/" target="_blank" rel="noopener"><b>Terrain Tiles — altitude mondiale</b><span>Modèle numérique de terrain (SRTM, ETOPO, relevés nationaux), zoom 5, environ 5 km.</span><em>registry.opendata.aws ↗</em></a>
+      <a class="srci" href="https://www.worldwildlife.org/publications/terrestrial-ecoregions-of-the-world" target="_blank" rel="noopener"><b>WWF — Terrestrial Ecoregions of the World</b><span>Biomes (déserts, forêts tropicales, toundra, taïga), Olson et al., 2001.</span><em>worldwildlife.org ↗</em></a>
+    </div></div>
+    <div class="sec"><h3>Outils</h3><div class="srcl">
+      <a class="srci" href="https://echarts.apache.org/" target="_blank" rel="noopener"><b>Apache ECharts</b><span>Bibliothèque de cartographie interactive utilisée par la webapp.</span><em>echarts.apache.org ↗</em></a>
+    </div></div>
+    <p class="small" style="margin-top:22px">Atlas réseau &amp; smartphone · prototype, décembre 2026.</p>
+  </div>
+</section>
+
+<nav class="tabbar" aria-label="Pages">
+  <a href="#carte"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2Z"/><path d="M9 4v14M15 6v14"/></svg></span>Carte</a>
+  <a href="#constats"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 20V11M12 20V5M19 20v-6"/></svg></span>Constats</a>
+  <a href="#pays"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg></span>Pays</a>
+  <a href="#methode"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.01"/></svg></span>Méthode</a>
+  <a href="#sources"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg></span>Sources</a>
+</nav>
+
+<div class="scrim" id="scrim"></div>
+<aside class="sheet" id="sheet" role="dialog" aria-modal="false" aria-label="Fiche"><div class="grab"></div><button class="shx" id="shx" aria-label="Fermer">✕</button><div id="card"></div></aside>
+
+<script src="https://cdn.jsdelivr.net/npm/echarts@4.9.0/dist/echarts.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/echarts@4.9.0/map/js/world.js"></script>
+<script>
+{
+const D = [{"id":"ABW","fr":"Aruba","ne":"Aruba","y":2024,"g2":99.0,"g3":95.0,"g4":64.1,"y2":2022,"fx":17.49,"yfx":2022,"gdp":33939,"ygdp":2024,"ns":0.626,"nl":3,"m1":0.05,"m2":0.35,"ct":"Amérique du Nord, centrale et Caraïbes"},{"id":"AFG","fr":"Afghanistan","ne":"Afghanistan","y":2024,"g2":92.3,"g3":71.03,"g4":37.32,"y2":2023,"g5":0.0,"y5":2021,"fx":0.08,"yfx":2023,"net":16.1,"ynet":2024,"ph":48.4,"yph":2024,"gdp":374,"ygdp":2024,"sm":15.91,"sf":4.93,"ns":0.211,"nl":5,"m1":4.81,"m2":32.09,"hs":0.252,"hl":5,"ct":"Asie et Moyen-Orient"},{"id":"AGO","fr":"Angola","ne":"Angola","y":2024,"g2":89.6,"g3":85.66,"g4":77.4,"g5":16.05,"y5":2024,"fx":0.36,"yfx":2024,"net":40.7,"ynet":2024,"ph":59.7,"yph":2024,"gdp":2801,"ygdp":2025,"ns":0.459,"nl":4,"m1":0.64,"m2":4.28,"hs":0.501,"hl":4,"ct":"Afrique"},{"id":"AIA","fr":"Anguilla","ne":"Anguilla","y":2024,"g2":99.0,"g3":99.0,"g4":null,"y2":2022,"ct":"Amérique du Nord, centrale et Caraïbes"},{"id":"ALB","fr":"Albanie","ne":"Albania","y":2024,"g2":100.0,"g3":99.6,"g4":99.6,"g5":24.0,"y5":2024,"fx":24.88,"yfx":2024,"net":85.9,"ynet":2024,"ph":89.2,"yph":2024,"gdp":6877,"ygdp":2025,"ns":0.73,"nl":2,"m1":0.26,"m2":1.74,"hs":0.826,"hl":2,"ct":"Europe"},{"id":"AND","fr":"Andorre","ne":"Andorra","y":2024,"g2":99.5,"g3":99.5,"g4":98.5,"g5":94.0,"y5":2024,"fx":52.36,"yfx":2024,"net":94.4,"ynet":2024,"ph":96.7,"yph":2024,"gdp":42320,"ygdp":2025,"ns":0.979,"nl":1,"m1":0.04,"m2":0.28,"hs":0.966,"hl":1,"ct":"Europe"},{"id":"ARE","fr":"Émirats arabes unis","ne":"United Arab Emirates","y":2024,"g2":100.0,"g3":100.0,"g4":100.0,"g5":99.46,"y5":2024,"fx":40.84,"yfx":2024,"net":100.0,"ynet":2024,"ph":100.0,"yph":2024,"gdp":41605,"ygdp":2024,"sm":644.66,"sf":384.51,"ns":0.999,"nl":1,"m1":0.04,"m2":0.29,"hs":0.993,"hl":1,"ct":"Asie et Moyen-Orient"},{"id":"ARG","fr":"Argentine","ne":"Argentina","y":2024,"g2":98.89,"g3":98.5,"g4":97.68,"fx":26.1,"yfx":2024,"net":89.7,"ynet":2024,"ph":90.0,"yph":2024,"gdp":13287,"ygdp":2025,"sm":62.64,"sf":111.54,"ns":0.795,"nl":2,"m1":0.14,"m2":0.9,"hs":0.873,"hl":1,"ct":"Amérique du Sud"},{"id":"ARM","fr":"Arménie","ne":"Armenia","y":2024,"g2":100.0,"g3":100.0,"g4":100.0,"g5":17.63,"y5":2024,"fx":20.31,"yfx":2024,"net":81.3,"ynet":2024,"ph":79.8,"yph":2024,"gdp":5666,"ygdp":2025,"sm":77.5,"sf":84.16,"ns":0.651,"nl":3,"m1":0.32,"m2":2.12,"hs":0.76,"hl":2,"ct":"Asie et Moyen-Orient"},{"id":"ASM","fr":"Samoa américaines","ne":"American Samoa","y":2024,"g2":92.67,"g3":92.67,"g4":null,"y2":2022,"ct":"Océanie"},{"id":"ATG","fr":"Antigua-et-Barbuda","ne":"Antigua and Barb.","y":2024,"g2":99.0,"g3":99.0,"g4":99.0,"y2":2022,"fx":10.68,"yfx":2022,"net":72.7,"ynet":2024,"ph":87.5,"yph":2024,"gdp":19130,"ygdp":2025,"ns":0.768,"nl":2,"m1":0.09,"m2":0.63,"hs":0.831,"hl":2,"ct":"Amérique du Nord, centrale et Caraïbes"},{"id":"AUS","fr":"Australie","ne":"Australia","y":2024,"g2":99.7,"g3":99.7,"g4":89.0,"g5":89.0,"y5":2024,"fx":36.48,"yfx":2024,"net":96.1,"ynet":2024,"ph":97.5,"yph":2024,"gdp":61369,"ygdp":2025,"sm":116.84,"sf":154.09,"ns":0.876,"nl":1,"m1":0.03,"m2":0.2,"hs":0.98,"hl":1,"ct":"Océanie"},{"id":"AUT","fr":"Autriche","ne":"Austria","y":2024,"g2":99.0,"g3":98.0,"g4":98.0,"g5":98.0,"y5":2024,"fx":30.13,"yfx":2024,"net":91.9,"ynet":2025,"ph":98.8,"yph":2024,"gdp":46090,"ygdp":2025,"sm":114.61,"sf":114.0,"ns":0.879,"nl":1,"m1":0.04,"m2":0.26,"hs":0.97,"hl":1,"ct":"Europe"},{"id":"AZE","fr":"Azerbaïdjan","ne":"Azerbaijan","y":2024,"g2":100.0,"g3":100.0,"g4":100.0,"g5":0.0,"y5":2024,"fx":21.75,"yfx":2024,"net":90.8,"ynet":2025,"ph":86.6,"yph":2025,"gdp":5936,"ygdp":2025,"sm":95.43,"sf":91.37,"ns":0.634,"nl":3,"m1":0.3,"m2":2.02,"hs":0.817,"hl":2,"ct":"Asie et Moyen-Orient"},{"id":"BDI","fr":"Burundi","ne":"Burundi","y":2024,"g2":96.8,"g3":53.2,"g4":32.18,"y2":2023,"g5":0.0,"y5":2023,"fx":0.02,"yfx":2023,"net":8.6,"ynet":2024,"ph":27.8,"yph":2024,"gdp":273,"ygdp":2025,"ns":0.195,"nl":5,"m1":6.59,"m2":43.96,"hs":0.143,"hl":5,"ct":"Afrique"},{"id":"BEL","fr":"Belgique","ne":"Belgium","y":2024,"g2":100.0,"g3":100.0,"g4":100.0,"g5":99.8,"y5":2024,"fx":44.23,"yfx":2024,"net":95.8,"ynet":2024,"ph":96.9,"yph":2024,"gdp":45146,"ygdp":2025,"sm":134.77,"sf":140.97,"ns":0.959,"nl":1,"m1":0.04,"m2":0.27,"hs":0.974,"hl":1,"ct":"Europe"},{"id":"BEN","fr":"Bénin","ne":"Benin","y":2024,"g2":98.0,"g3":85.0,"g4":85.0,"g5":5.0,"y5":2024,"fx":0.28,"yfx":2024,"net":34.0,"ynet":2024,"ph":65.0,"yph":2024,"gdp":1398,"ygdp":2025,"ns":0.463,"nl":4,"m1":1.29,"m2":8.58,"hs":0.434,"hl":4,"ct":"Afrique"},{"id":"BFA","fr":"Burkina Faso","ne":"Burkina Faso","y":2024,"g2":93.0,"g3":79.6,"g4":63.7,"g5":0.0,"y5":2024,"fx":0.85,"yfx":2024,"net":28.3,"ynet":2024,"ph":63.9,"yph":2024,"gdp":787,"ygdp":2025,"ns":0.361,"nl":5,"m1":2.29,"m2":15.25,"hs":0.379,"hl":5,"ct":"Afrique"},{"id":"BGD","fr":"Bangladesh","ne":"Bangladesh","y":2024,"g2":99.72,"g3":99.72,"g4":99.64,"g5":0.0,"y5":2024,"fx":8.09,"yfx":2024,"net":53.4,"ynet":2024,"ph":64.4,"yph":2024,"gdp":1985,"ygdp":2025,"sm":42.45,"sf":66.02,"ns":0.53,"nl":4,"m1":0.91,"m2":6.05,"hs":0.523,"hl":4,"ct":"Asie et Moyen-Orient"},{"id":"BGR","fr":"Bulgarie","ne":"Bulgaria","y":2024,"g2":99.99,"g3":99.99,"g4":99.75,"g5":90.18,"y5":2024,"fx":37.02,"yfx":2023,"net":82.4,"ynet":2024,"ph":95.6,"yph":2024,"gdp":10454,"ygdp":2025,"sm":221.03,"sf":94.44,"ns":0.918,"nl":1,"m1":0.17,"m2":1.15,"hs":0.859,"hl":1,"ct":"Europe"},{"id":"BHR","fr":"Bahreïn","ne":"Bahrain","y":2024,"g2":100.0,"g3":100.0,"g4":100.0,"g5":100.0,"y5":2024,"fx":16.99,"yfx":2024,"net":100.0,"ynet":2024,"ph":100.0,"yph":2024,"gdp":26592,"ygdp":2025,"sm":274.94,"sf":145.88,"ns":0.854,"nl":1,"m1":0.07,"m2":0.45,"hs":0.972,"hl":1,"ct":"Asie et Moyen-Orient"},{"id":"BHS","fr":"Bahamas","ne":"Bahamas","y":2024,"g2":99.0,"g3":98.0,"g4":95.0,"g5":0.0,"y5":2024,"fx":25.27,"yfx":2024,"net":92.5,"ynet":2024,"ph":94.0,"yph":2024,"gdp":33968,"ygdp":2024,"ns":0.655,"nl":3,"m1":0.05,"m2":0.35,"hs":0.94,"hl":1,"ct":"Amérique du Nord, centrale et Caraïbes"},{"id":"BIH","fr":"Bosnie-Herzégovine","ne":"Bosnia and Herz.","y":2024,"g2":100.0,"g3":98.0,"g4":98.0,"g5":0.0,"y5":2021,"fx":29.39,"yfx":2024,"net":86.1,"ynet":2024,"ph":88.9,"yph":2024,"gdp":6944,"ygdp":2025,"sm":28.41,"sf":36.8,"ns":0.613,"nl":3,"m1":0.26,"m2":1.73,"hs":0.826,"hl":2,"ct":"Europe"},{"id":"BLR","fr":"Biélorussie","ne":"Belarus","y":2024,"g2":99.9,"g3":99.9,"g4":99.0,"g5":0.0,"y5":2024,"fx":36.26,"yfx":2024,"net":94.3,"ynet":2024,"ph":97.7,"yph":2024,"gdp":6938,"ygdp":2025,"sm":29.89,"sf":90.61,"ns":0.67,"nl":3,"m1":0.26,"m2":1.73,"hs":0.881,"hl":1,"ct":"Europe"},{"id":"BLZ","fr":"Belize","ne":"Belize","y":2024,"g2":98.02,"g3":98.02,"g4":87.0,"y2":2022,"fx":9.75,"yfx":2022,"net":80.0,"ynet":2024,"ph":70.7,"yph":2024,"gdp":6374,"ygdp":2025,"ns":0.694,"nl":3,"m1":0.28,"m2":1.88,"hs":0.736,"hl":2,"ct":"Amérique du Nord, centrale et Caraïbes"},{"id":"BMU","fr":"Bermudes","ne":"Bermuda","y":2024,"g2":99.85,"g3":99.85,"g4":99.85,"g5":99.7,"y5":2024,"fx":51.3,"yfx":2024,"gdp":116514,"ygdp":2024,"ns":0.998,"nl":1,"m1":0.02,"m2":0.1,"ct":"Amérique du Nord, centrale et Caraïbes"},{"id":"BOL","fr":"Bolivie","ne":"Bolivia","y":2024,"g2":99.0,"g3":95.0,"g4":86.0,"g5":0.0,"y5":2021,"fx":12.07,"yfx":2024,"net":79.7,"ynet":2024,"ph":80.5,"yph":2024,"gdp":2957,"ygdp":2025,"sm":15.24,"sf":67.01,"ns":0.484,"nl":4,"m1":0.61,"m2":4.06,"hs":0.696,"hl":3,"ct":"Amérique du Sud"},{"id":"BRA","fr":"Brésil","ne":"Brazil","y":2024,"g2":92.73,"g3":92.65,"g4":91.16,"g5":62.98,"y5":2024,"fx":24.08,"yfx":2024,"net":84.5,"ynet":2024,"ph":87.4,"yph":2024,"gdp":9748,"ygdp":2025,"sm":265.79,"sf":221.53,"ns":0.8,"nl":2,"m1":0.18,"m2":1.23,"hs":0.834,"hl":2,"ct":"Amérique du Sud"},{"id":"BRB","fr":"Barbade","ne":"Barbados","y":2024,"g2":100.0,"g3":100.0,"g4":99.0,"y2":2022,"fx":37.48,"yfx":2022,"net":70.4,"ynet":2024,"ph":83.7,"yph":2024,"gdp":23014,"ygdp":2025,"ns":0.975,"nl":1,"m1":0.08,"m2":0.52,"hs":0.819,"hl":2,"ct":"Amérique du Nord, centrale et Caraïbes"},{"id":"BRN","fr":"Brunei","ne":"Brunei","y":2024,"g2":99.07,"g3":99.07,"g4":99.04,"g5":95.44,"y5":2024,"fx":21.18,"yfx":2024,"net":96.3,"ynet":2024,"ph":91.9,"yph":2024,"gdp":29531,"ygdp":2025,"sm":253.69,"sf":90.29,"ns":0.845,"nl":2,"m1":0.06,"m2":0.41,"hs":0.938,"hl":1,"ct":"Asie et Moyen-Orient"},{"id":"BTN","fr":"Bhoutan","ne":"Bhutan","y":2024,"g2":98.0,"g3":97.0,"g4":97.0,"g5":60.0,"y5":2024,"fx":2.92,"yfx":2024,"net":91.3,"ynet":2024,"ph":93.2,"yph":2024,"gdp":3989,"ygdp":2025,"ns":0.672,"nl":3,"m1":0.45,"m2":3.01,"hs":0.804,"hl":2,"ct":"Asie et Moyen-Orient"},{"id":"BWA","fr":"Botswana","ne":"Botswana","y":2024,"g2":99.0,"g3":98.0,"g4":93.0,"g5":47.0,"y5":2024,"fx":7.44,"yfx":2024,"net":57.5,"ynet":2024,"ph":68.7,"yph":2024,"gdp":6791,"ygdp":2025,"ns":0.653,"nl":3,"m1":0.27,"m2":1.77,"hs":0.667,"hl":3,"ct":"Afrique"},{"id":"CAF","fr":"République centrafricaine","ne":"Central African Rep.","y":2024,"g2":59.6,"g3":59.6,"g4":0.22,"y2":2023,"g5":0.0,"y5":2021,"fx":0.02,"yfx":2022,"net":13.8,"ynet":2024,"ph":39.8,"yph":2024,"gdp":394,"ygdp":2025,"ns":0.071,"nl":5,"m1":4.57,"m2":30.46,"hs":0.218,"hl":5,"ct":"Afrique"},{"id":"CAN","fr":"Canada","ne":"Canada","y":2024,"g2":99.7,"g3":99.7,"g4":99.5,"g5":94.3,"y5":2024,"fx":42.52,"yfx":2024,"net":94.4,"ynet":2024,"ph":95.7,"yph":2024,"gdp":45418,"ygdp":2025,"sm":110.92,"sf":277.7,"ns":0.967,"nl":1,"m1":0.04,"m2":0.26,"hs":0.966,"hl":1,"ct":"Amérique du Nord, centrale et Caraïbes"},{"id":"CHE","fr":"Suisse","ne":"Switzerland","y":2024,"g2":100.0,"g3":100.0,"g4":100.0,"g5":100.0,"y5":2024,"fx":47.02,"yfx":2024,"net":97.3,"ynet":2025,"ph":98.5,"yph":2024,"gdp":93328,"ygdp":2025,"sm":124.08,"sf":292.56,"ns":0.987,"nl":1,"m1":0.02,"m2":0.13,"hs":0.987,"hl":1,"ct":"Europe"},{"id":"CHL","fr":"Chili","ne":"Chile","y":2024,"g2":99.0,"g3":98.0,"g4":96.0,"g5":87.0,"y5":2024,"fx":23.73,"yfx":2024,"net":95.6,"ynet":2024,"ph":93.8,"yph":2024,"gdp":14905,"ygdp":2025,"sm":82.21,"sf":334.99,"ns":0.843,"nl":2,"m1":0.12,"m2":0.81,"hs":0.91,"hl":1,"ct":"Amérique du Sud"},{"id":"CHN","fr":"Chine","ne":"China","y":2024,"g2":100.0,"g3":100.0,"g4":100.0,"g5":96.0,"y5":2024,"fx":47.19,"yfx":2024,"net":91.6,"ynet":2025,"ph":98.4,"yph":2025,"gdp":13793,"ygdp":2025,"sm":156.98,"sf":206.91,"ns":0.979,"nl":1,"m1":0.13,"m2":0.87,"hs":0.91,"hl":1,"ct":"Asie et Moyen-Orient"},{"id":"CIV","fr":"Côte d’Ivoire","ne":"Côte d'Ivoire","y":2024,"g2":98.9,"g3":98.3,"g4":93.7,"g5":0.0,"y5":2024,"fx":1.6,"yfx":2024,"net":41.4,"ynet":2024,"ph":65.3,"yph":2024,"gdp":2491,"ygdp":2025,"ns":0.511,"nl":4,"m1":0.72,"m2":4.82,"hs":0.512,"hl":4,"ct":"Afrique"},{"id":"CMR","fr":"Cameroun","ne":"Cameroon","y":2024,"g2":87.8,"g3":80.51,"g4":75.38,"y2":2023,"g5":0.0,"y5":2021,"fx":2.13,"yfx":2022,"net":46.3,"ynet":2024,"ph":67.4,"yph":2024,"gdp":1489,"ygdp":2025,"ns":0.418,"nl":4,"m1":1.21,"m2":8.06,"hs":0.485,"hl":4,"ct":"Afrique"},{"id":"COD","fr":"Congo-Kinshasa","ne":"Dem. Rep. Congo","y":2024,"g2":75.0,"g3":55.0,"g4":45.0,"g5":0.0,"y5":2021,"fx":0.03,"yfx":2024,"net":19.7,"ynet":2024,"ph":44.3,"yph":2024,"gdp":568,"ygdp":2025,"ns":0.25,"nl":5,"m1":3.17,"m2":21.13,"hs":0.269,"hl":5,"ct":"Afrique"},{"id":"COG","fr":"Congo-Brazzaville","ne":"Congo","y":2024,"g2":89.3,"g3":87.01,"g4":77.5,"y2":2023,"g5":0.0,"y5":2023,"fx":1.27,"yfx":2023,"net":47.3,"ynet":2024,"ph":69.1,"yph":2024,"gdp":1683,"ygdp":2025,"ns":0.429,"nl":4,"m1":1.07,"m2":7.13,"hs":0.506,"hl":4,"ct":"Afrique"},{"id":"COK","fr":"Îles Cook","ne":"Cook Is.","y":2022,"g2":100.0,"g3":55.0,"g4":55.0,"ns":0.55,"nl":3,"ct":"Océanie"},{"id":"COL","fr":"Colombie","ne":"Colombia","y":2024,"g2":100.0,"g3":100.0,"g4":100.0,"g5":2.28,"y5":2024,"fx":17.22,"yfx":2024,"net":79.3,"ynet":2024,"ph":78.1,"yph":2024,"gdp":6976,"ygdp":2025,"sm":45.09,"sf":214.3,"ns":0.627,"nl":3,"m1":0.26,"m2":1.72,"hs":0.768,"hl":2,"ct":"Amérique du Sud"},{"id":"COM","fr":"Comores","ne":"Comoros","y":2024,"g2":94.0,"g3":94.0,"g4":94.0,"y2":2023,"g5":0.0,"y5":2021,"fx":0.39,"yfx":2023,"net":32.5,"ynet":2024,"ph":63.1,"yph":2024,"gdp":1428,"ygdp":2025,"ns":0.5,"nl":4,"m1":1.26,"m2":8.4,"hs":0.425,"hl":4,"ct":"Afrique"},{"id":"CPV","fr":"Cap-Vert","ne":"Cape Verde","y":2024,"g2":99.34,"g3":95.26,"g4":88.48,"g5":0.0,"y5":2021,"fx":8.31,"yfx":2024,"net":74.7,"ynet":2024,"ph":81.4,"yph":2024,"gdp":4696,"ygdp":2025,"ns":0.525,"nl":4,"m1":0.38,"m2":2.56,"hs":0.728,"hl":2,"ct":"Afrique"},{"id":"CRI","fr":"Costa Rica","ne":"Costa Rica","y":2024,"g2":95.0,"g3":95.0,"g4":95.0,"g5":0.0,"y5":2024,"fx":23.29,"yfx":2024,"net":87.2,"ynet":2024,"ph":85.2,"yph":2024,"gdp":15669,"ygdp":2025,"sm":69.43,"sf":169.03,"ns":0.629,"nl":3,"m1":0.11,"m2":0.77,"hs":0.857,"hl":1,"ct":"Amérique du Nord, centrale et Caraïbes"},{"id":"CUB","fr":"Cuba","ne":"Cuba","y":2024,"g2":87.54,"g3":74.67,"g4":50.19,"g5":0.0,"y5":2024,"fx":3.08,"yfx":2024,"net":70.5,"ynet":2024,"ph":69.8,"yph":2024,"gdp":7381,"ygdp":2024,"ns":0.313,"nl":5,"m1":0.24,"m2":1.63,"hs":0.717,"hl":2,"ct":"Amérique du Nord, centrale et Caraïbes"},{"id":"CUW","fr":"Curaçao","ne":"Curaçao","y":2023,"g2":100.0,"g3":99.0,"g4":99.0,"g5":0.0,"y5":2023,"fx":31.51,"yfx":2023,"gdp":18045,"ygdp":2024,"ns":0.709,"nl":2,"m1":0.1,"m2":0.67,"ct":"Amérique du Nord, centrale et Caraïbes"},{"id":"CYM","fr":"Îles Caïmans","ne":"Cayman Is.","y":2024,"g2":100.0,"g3":100.0,"g4":100.0,"y2":2022,"fx":56.36,"yfx":2022,"gdp":84381,"ygdp":2024,"ns":1.0,"nl":1,"m1":0.02,"m2":0.14,"ct":"Amérique du Nord, centrale et Caraïbes"},{"id":"CYP","fr":"Chypre","ne":"Cyprus","y":2024,"g2":100.0,"g3":100.0,"g4":100.0,"g5":100.0,"y5":2024,"fx":37.56,"yfx":2024,"net":89.6,"ynet":2024,"ph":97.0,"yph":2024,"gdp":33527,"ygdp":2025,"sm":104.48,"sf":165.55,"ns":0.94,"nl":1,"m1":0.05,"m2":0.36,"hs":0.941,"hl":1,"ct":"Europe"},{"id":"CZE","fr":"Tchéquie","ne":"Czech Rep.","y":2024,"g2":99.9,"g3":99.8,"g4":99.8,"g5":98.6,"y5":2024,"fx":38.87,"yfx":2024,"net":87.7,"ynet":2024,"ph":98.8,"yph":2024,"gdp":21012,"ygdp":2025,"sm":101.52,"sf":92.71,"ns":0.919,"nl":1,"m1":0.09,"m2":0.57,"hs":0.92,"hl":1,"ct":"Europe"},{"id":"DEU","fr":"Allemagne","ne":"Germany","y":2024,"g2":99.97,"g3":99.97,"g4":99.97,"g5":98.0,"y5":2024,"fx":45.61,"yfx":2024,"net":93.5,"ynet":2024,"ph":91.3,"yph":2024,"gdp":44147,"ygdp":2025,"sm":74.58,"sf":103.72,"ns":0.914,"nl":1,"m1":0.04,"m2":0.27,"hs":0.946,"hl":1,"ct":"Europe"},{"id":"DJI","fr":"Djibouti","ne":"Djibouti","y":2024,"g2":90.0,"g3":90.0,"g4":76.0,"y2":2023,"g5":0.0,"y5":2023,"fx":1.47,"yfx":2023,"net":65.3,"ynet":2024,"ph":73.0,"yph":2024,"gdp":3459,"ygdp":2025,"ns":0.427,"nl":4,"m1":0.52,"m2":3.47,"hs":0.642,"hl":3,"ct":"Afrique"},{"id":"DMA","fr":"Dominique","ne":"Dominica","y":2024,"g2":100.0,"g3":100.0,"g4":98.75,"y2":2022,"fx":20.86,"yfx":2022,"net":82.0,"ynet":2024,"ph":87.4,"yph":2024,"gdp":9501,"ygdp":2025,"ns":0.846,"nl":2,"m1":0.19,"m2":1.26,"hs":0.825,"hl":2,"ct":"Amérique du Nord, centrale et Caraïbes"},{"id":"DNK","fr":"Danemark","ne":"Denmark","y":2024,"g2":100.0,"g3":100.0,"g4":100.0,"g5":100.0,"y5":2024,"fx":43.39,"yfx":2024,"net":99.8,"ynet":2024,"ph":98.6,"yph":2024,"gdp":62218,"ygdp":2025,"sm":192.16,"sf":291.6,"ns":1.0,"nl":1,"m1":0.03,"m2":0.19,"hs":0.994,"hl":1,"ct":"Europe"},{"id":"DOM","fr":"République dominicaine","ne":"Dominican Rep.","y":2024,"g2":99.5,"g3":98.7,"g4":97.6,"g5":61.9,"y5":2024,"fx":11.2,"yfx":2024,"net":91.0,"ynet":2024,"ph":78.6,"yph":2024,"gdp":9287,"ygdp":2025,"ns":0.73,"nl":2,"m1":0.19,"m2":1.29,"hs":0.82,"hl":2,"ct":"Amérique du Nord, centrale et Caraïbes"},{"id":"DZA","fr":"Algérie","ne":"Algeria","y":2024,"g2":98.53,"g3":99.06,"g4":99.06,"y2":2023,"g5":0.0,"y5":2024,"fx":13.32,"yfx":2024,"net":77.4,"ynet":2024,"ph":92.7,"yph":2024,"gdp":4883,"ygdp":2025,"sm":64.05,"sf":59.95,"ns":0.562,"nl":3,"m1":0.37,"m2":2.46,"hs":0.78,"hl":2,"ct":"Afrique"},{"id":"ECU","fr":"Équateur","ne":"Ecuador","y":2024,"g2":97.04,"g3":96.73,"g4":95.93,"g5":10.49,"y5":2024,"fx":17.25,"yfx":2024,"net":77.2,"ynet":2024,"ph":61.3,"yph":2024,"gdp":6165,"ygdp":2025,"sm":62.93,"sf":169.66,"ns":0.622,"nl":3,"m1":0.29,"m2":1.95,"hs":0.691,"hl":3,"ct":"Amérique du Sud"},{"id":"EGY","fr":"Égypte","ne":"Egypt","y":2024,"g2":99.87,"g3":99.8,"g4":98.0,"g5":0.0,"y5":2024,"fx":11.69,"yfx":2024,"net":74.6,"ynet":2024,"ph":97.4,"yph":2024,"gdp":4253,"ygdp":2025,"sm":49.42,"sf":92.5,"ns":0.554,"nl":3,"m1":0.42,"m2":2.82,"hs":0.775,"hl":2,"ct":"Afrique"},{"id":"ERI","fr":"Érythrée","ne":"Eritrea","y":2024,"g2":86.0,"g3":76.99,"g4":0.0,"y2":2022,"g5":0.0,"y5":2021,"fx":0.17,"yfx":2022,"net":14.3,"ynet":2020,"gdp":751,"ygdp":2011,"ns":0.092,"nl":5,"m1":2.4,"m2":15.98,"hs":0.17,"hl":5,"ct":"Afrique"},{"id":"ESP","fr":"Espagne","ne":"Spain","y":2024,"g2":99.8,"g3":99.7,"g4":99.7,"y2":2023,"g5":85.4,"y5":2023,"fx":39.23,"yfx":2024,"net":95.8,"ynet":2024,"ph":99.1,"yph":2024,"gdp":29763,"ygdp":2025,"sm":92.32,"sf":277.98,"ns":0.937,"nl":1,"m1":0.06,"m2":0.4,"hs":0.962,"hl":1,"ct":"Europe"},{"id":"EST","fr":"Estonie","ne":"Estonia","y":2024,"g2":100.0,"g3":100.0,"g4":99.0,"g5":95.0,"y5":2024,"fx":35.35,"yfx":2024,"net":92.2,"ynet":2024,"ph":95.9,"yph":2024,"gdp":20282,"ygdp":2025,"sm":188.58,"sf":95.32,"ns":0.917,"nl":1,"m1":0.09,"m2":0.59,"hs":0.921,"hl":1,"ct":"Europe"},{"id":"ETH","fr":"Éthiopie","ne":"Ethiopia","y":2024,"g2":99.23,"g3":98.8,"g4":44.0,"g5":0.02,"y5":2024,"fx":0.59,"yfx":2024,"net":21.9,"ynet":2024,"ph":52.7,"yph":2024,"gdp":945,"ygdp":2025,"ns":0.301,"nl":5,"m1":1.9,"m2":12.7,"hs":0.329,"hl":5,"ct":"Afrique"},{"id":"FIN","fr":"Finlande","ne":"Finland","y":2024,"g2":99.99,"g3":99.99,"g4":99.99,"g5":99.99,"y5":2024,"fx":36.48,"yfx":2024,"net":93.7,"ynet":2024,"ph":97.1,"yph":2024,"gdp":44941,"ygdp":2025,"sm":164.0,"sf":180.47,"ns":0.961,"nl":1,"m1":0.04,"m2":0.27,"hs":0.968,"hl":1,"ct":"Europe"},{"id":"FJI","fr":"Fidji","ne":"Fiji","y":2024,"g2":94.0,"g3":93.0,"g4":85.0,"g5":0.0,"y5":2024,"fx":1.8,"yfx":2024,"net":74.7,"ynet":2024,"ph":82.7,"yph":2024,"gdp":6096,"ygdp":2025,"ns":0.47,"nl":4,"m1":0.3,"m2":1.97,"hs":0.758,"hl":2,"ct":"Océanie"},{"id":"FRA","fr":"France","ne":"France","y":2024,"g2":99.0,"g3":99.0,"g4":99.0,"y2":2023,"g5":93.0,"y5":2023,"fx":48.93,"yfx":2024,"net":88.7,"ynet":2024,"ph":95.9,"yph":2024,"gdp":39919,"ygdp":2025,"sm":152.5,"sf":352.35,"ns":0.982,"nl":1,"m1":0.05,"m2":0.3,"hs":0.943,"hl":1,"ct":"Europe"},{"id":"FRO","fr":"Îles Féroé","ne":"Faeroe Is.","y":2024,"g2":100.0,"g3":100.0,"g4":100.0,"y2":2022,"fx":34.59,"yfx":2022,"gdp":59302,"ygdp":2024,"ns":0.958,"nl":1,"m1":0.03,"m2":0.2,"ct":"Europe"},{"id":"FSM","fr":"Micronésie","ne":"Micronesia","y":2024,"g2":80.0,"g3":85.0,"g4":85.0,"y2":2022,"g5":0.0,"y5":2021,"fx":5.82,"yfx":2022,"net":39.5,"ynet":2024,"ph":65.2,"yph":2024,"gdp":3020,"ygdp":2025,"ns":0.484,"nl":4,"m1":0.6,"m2":3.97,"hs":0.524,"hl":4,"ct":"Océanie"},{"id":"GAB","fr":"Gabon","ne":"Gabon","y":2024,"g2":99.0,"g3":98.0,"g4":98.0,"g5":0.0,"y5":2021,"fx":4.69,"yfx":2024,"net":68.7,"ynet":2024,"ph":84.8,"yph":2024,"gdp":6641,"ygdp":2025,"ns":0.546,"nl":4,"m1":0.27,"m2":1.81,"hs":0.755,"hl":2,"ct":"Afrique"},{"id":"GBR","fr":"Royaume-Uni","ne":"United Kingdom","y":2024,"g2":99.9,"g3":99.9,"g4":99.9,"g5":85.0,"y5":2023,"fx":42.16,"yfx":2024,"net":95.5,"ynet":2024,"ph":95.9,"yph":2024,"gdp":48422,"ygdp":2025,"sm":75.91,"sf":172.24,"ns":0.909,"nl":1,"m1":0.04,"m2":0.25,"hs":0.972,"hl":1,"ct":"Europe"},{"id":"GEO","fr":"Géorgie","ne":"Georgia","y":2024,"g2":99.9,"g3":99.9,"g4":99.72,"g5":0.0,"y5":2024,"fx":30.42,"yfx":2024,"net":83.8,"ynet":2024,"ph":94.6,"yph":2024,"gdp":6877,"ygdp":2025,"sm":161.23,"sf":44.73,"ns":0.689,"nl":3,"m1":0.26,"m2":1.74,"hs":0.838,"hl":2,"ct":"Asie et Moyen-Orient"},{"id":"GHA","fr":"Ghana","ne":"Ghana","y":2024,"g2":99.55,"g3":99.5,"g4":99.3,"g5":0.0,"y5":2023,"fx":0.66,"yfx":2024,"net":72.2,"ynet":2024,"ph":73.1,"yph":2024,"gdp":2261,"ygdp":2025,"ns":0.53,"nl":4,"m1":0.8,"m2":5.31,"hs":0.623,"hl":3,"ct":"Afrique"},{"id":"GIB","fr":"Gibraltar","ne":"Gibraltar","y":2024,"g2":100.0,"g3":100.0,"g4":100.0,"y2":2022,"g5":100.0,"y5":2022,"fx":60.97,"yfx":2022,"ns":1.0,"nl":1,"ct":"Europe"},{"id":"GIN","fr":"Guinée","ne":"Guinea","y":2024,"g2":87.93,"g3":81.31,"g4":77.01,"y2":2022,"g5":0.0,"y5":2021,"fx":0.01,"yfx":2022,"net":33.3,"ynet":2024,"ph":82.2,"yph":2024,"gdp":1098,"ygdp":2025,"ns":0.413,"nl":4,"m1":1.64,"m2":10.93,"hs":0.473,"hl":4,"ct":"Afrique"},{"id":"GMB","fr":"Gambie","ne":"Gambia","y":2024,"g2":98.5,"g3":92.8,"g4":69.9,"g5":0.0,"y5":2021,"fx":0.52,"yfx":2024,"net":49.5,"ynet":2024,"ph":65.3,"yph":2024,"gdp":786,"ygdp":2025,"ns":0.4,"nl":4,"m1":2.29,"m2":15.27,"hs":0.447,"hl":4,"ct":"Afrique"},{"id":"GNB","fr":"Guinée-Bissau","ne":"Guinea-Bissau","y":2024,"g2":100.0,"g3":57.53,"g4":35.78,"y2":2023,"g5":0.0,"y5":2023,"fx":0.39,"yfx":2024,"net":29.8,"ynet":2024,"ph":61.9,"yph":2024,"gdp":814,"ygdp":2025,"ns":0.217,"nl":5,"m1":2.21,"m2":14.74,"hs":0.378,"hl":5,"ct":"Afrique"},{"id":"GNQ","fr":"Guinée équatoriale","ne":"Eq. Guinea","y":2024,"g2":80.0,"g3":74.39,"g4":65.0,"y2":2022,"g5":0.0,"y5":2021,"fx":0.1,"yfx":2022,"net":63.3,"ynet":2024,"ph":71.8,"yph":2024,"gdp":4498,"ygdp":2025,"ns":0.356,"nl":5,"m1":0.4,"m2":2.67,"hs":0.657,"hl":3,"ct":"Afrique"},{"id":"GRC","fr":"Grèce","ne":"Greece","y":2024,"g2":99.9,"g3":99.9,"g4":99.9,"g5":99.6,"y5":2024,"fx":44.68,"yfx":2024,"net":86.3,"ynet":2024,"ph":95.7,"yph":2024,"gdp":21922,"ygdp":2025,"sm":144.4,"sf":94.29,"ns":0.949,"nl":1,"m1":0.08,"m2":0.55,"hs":0.907,"hl":1,"ct":"Europe"},{"id":"GRD","fr":"Grenade","ne":"Grenada","y":2024,"g2":100.0,"g3":98.5,"g4":98.5,"y2":2022,"fx":29.77,"yfx":2022,"net":70.2,"ynet":2024,"ph":80.1,"yph":2024,"gdp":10477,"ygdp":2025,"ns":0.911,"nl":1,"m1":0.17,"m2":1.15,"hs":0.769,"hl":2,"ct":"Amérique du Nord, centrale et Caraïbes"},{"id":"GRL","fr":"Groenland","ne":"Greenland","y":2024,"g2":100.0,"g3":100.0,"g4":100.0,"y2":2022,"fx":31.98,"yfx":2022,"gdp":49930,"ygdp":2023,"ns":0.938,"nl":1,"m1":0.04,"m2":0.24,"ct":"Europe"},{"id":"GTM","fr":"Guatemala","ne":"Guatemala","y":2024,"g2":100.0,"g3":95.0,"g4":92.0,"y2":2023,"g5":40.0,"y5":2023,"fx":5.34,"yfx":2024,"net":60.2,"ynet":2024,"ph":74.0,"yph":2024,"gdp":4688,"ygdp":2025,"sm":58.38,"sf":92.98,"ns":0.581,"nl":3,"m1":0.38,"m2":2.56,"hs":0.659,"hl":3,"ct":"Amérique du Nord, centrale et Caraïbes"},{"id":"GUF","fr":"Guyane française","ne":"French Guiana","y":2022,"g2":85.28,"g3":85.28,"g4":null,"ct":"Amérique du Sud"},{"id":"GUM","fr":"Guam","ne":"Guam","y":2024,"g2":92.67,"g3":92.67,"g4":82.79,"y2":2022,"g5":18.52,"y5":2021,"fx":1.84,"yfx":2022,"gdp":34628,"ygdp":2022,"ns":0.504,"nl":4,"m1":0.05,"m2":0.35,"ct":"Océanie"},{"id":"GUY","fr":"Guyana","ne":"Guyana","y":2024,"g2":97.66,"g3":93.2,"g4":50.0,"y2":2022,"g5":0.0,"y5":2021,"fx":12.94,"yfx":2022,"net":83.0,"ynet":2024,"ph":94.0,"yph":2024,"gdp":39192,"ygdp":2025,"ns":0.392,"nl":5,"m1":0.05,"m2":0.31,"hs":0.918,"hl":1,"ct":"Amérique du Sud"},{"id":"HKG","fr":"R.A.S. chinoise de Hong Kong","ne":"Hong Kong","y":2024,"g2":100.0,"g3":99.0,"g4":99.0,"g5":99.0,"y5":2024,"fx":40.27,"yfx":2024,"net":95.8,"ynet":2024,"ph":98.1,"yph":2024,"gdp":46450,"ygdp":2025,"sm":89.43,"sf":352.4,"ns":0.963,"nl":1,"m1":0.04,"m2":0.26,"hs":0.979,"hl":1,"ct":"Asie et Moyen-Orient"},{"id":"HND","fr":"Honduras","ne":"Honduras","y":2024,"g2":93.0,"g3":93.0,"g4":91.0,"g5":0.0,"y5":2024,"fx":4.58,"yfx":2024,"net":58.6,"ynet":2024,"ph":75.6,"yph":2024,"gdp":2628,"ygdp":2025,"sm":42.77,"sf":92.0,"ns":0.483,"nl":4,"m1":0.68,"m2":4.57,"hs":0.605,"hl":3,"ct":"Amérique du Nord, centrale et Caraïbes"},{"id":"HRV","fr":"Croatie","ne":"Croatia","y":2024,"g2":100.0,"g3":99.79,"g4":99.74,"g5":97.99,"y5":2024,"fx":29.6,"yfx":2024,"net":83.6,"ynet":2024,"ph":97.3,"yph":2024,"gdp":18414,"ygdp":2025,"sm":138.9,"sf":136.75,"ns":0.903,"nl":1,"m1":0.1,"m2":0.65,"hs":0.896,"hl":1,"ct":"Europe"},{"id":"HTI","fr":"Haïti","ne":"Haiti","y":2024,"g2":70.0,"g3":67.54,"g4":35.68,"y2":2022,"g5":0.0,"y5":2021,"fx":0.31,"yfx":2022,"net":47.9,"ynet":2024,"ph":60.3,"yph":2024,"gdp":1111,"ygdp":2025,"ns":0.228,"nl":5,"m1":1.62,"m2":10.8,"hs":0.441,"hl":4,"ct":"Amérique du Nord, centrale et Caraïbes"},{"id":"HUN","fr":"Hongrie","ne":"Hungary","y":2024,"g2":99.2,"g3":99.2,"g4":99.2,"y2":2023,"g5":83.7,"y5":2023,"fx":37.54,"yfx":2024,"net":93.8,"ynet":2024,"ph":95.8,"yph":2024,"gdp":16711,"ygdp":2025,"sm":93.03,"sf":251.72,"ns":0.923,"nl":1,"m1":0.11,"m2":0.72,"hs":0.917,"hl":1,"ct":"Europe"},{"id":"IDN","fr":"Indonésie","ne":"Indonesia","y":2024,"g2":99.58,"g3":99.15,"g4":99.15,"g5":8.92,"y5":2024,"fx":4.92,"yfx":2024,"net":72.8,"ynet":2024,"ph":68.6,"yph":2024,"gdp":4555,"ygdp":2025,"sm":62.09,"sf":45.91,"ns":0.533,"nl":4,"m1":0.4,"m2":2.63,"hs":0.675,"hl":3,"ct":"Asie et Moyen-Orient"},{"id":"IND","fr":"Inde","ne":"India","y":2024,"g2":99.28,"g3":99.06,"g4":99.06,"g5":82.15,"y5":2024,"fx":3.15,"yfx":2024,"net":70.0,"ynet":2025,"ph":70.2,"yph":2025,"gdp":2523,"ygdp":2025,"sm":126.73,"sf":60.85,"ns":0.707,"nl":2,"m1":0.71,"m2":4.76,"hs":0.616,"hl":3,"ct":"Asie et Moyen-Orient"},{"id":"IRL","fr":"Irlande","ne":"Ireland","y":2024,"g2":99.9,"g3":99.9,"g4":99.8,"g5":86.0,"y5":2024,"fx":32.3,"yfx":2024,"net":97.2,"ynet":2024,"ph":97.8,"yph":2024,"gdp":104417,"ygdp":2025,"sm":79.12,"sf":220.71,"ns":0.888,"nl":1,"m1":0.02,"m2":0.11,"hs":0.984,"hl":1,"ct":"Europe"},{"id":"IRN","fr":"Iran","ne":"Iran","y":2024,"g2":98.97,"g3":96.83,"g4":94.17,"g5":8.2,"y5":2024,"fx":12.06,"yfx":2024,"net":85.3,"ynet":2024,"ph":86.8,"yph":2024,"gdp":5617,"ygdp":2025,"sm":57.23,"sf":26.0,"ns":0.54,"nl":4,"m1":0.32,"m2":2.14,"hs":0.796,"hl":2,"ct":"Asie et Moyen-Orient"},{"id":"IRQ","fr":"Irak","ne":"Iraq","y":2024,"g2":100.0,"g3":99.22,"g4":98.46,"g5":0.0,"y5":2024,"fx":17.63,"yfx":2024,"net":81.5,"ynet":2024,"ph":89.5,"yph":2024,"gdp":4005,"ygdp":2025,"sm":64.74,"sf":44.19,"ns":0.578,"nl":3,"m1":0.45,"m2":3.0,"hs":0.762,"hl":2,"ct":"Asie et Moyen-Orient"},{"id":"ISL","fr":"Islande","ne":"Iceland","y":2024,"g2":99.5,"g3":99.5,"g4":99.2,"g5":95.0,"y5":2024,"fx":37.52,"yfx":2024,"net":98.2,"ynet":2024,"ph":98.7,"yph":2024,"gdp":58910,"ygdp":2025,"ns":0.97,"nl":1,"m1":0.03,"m2":0.2,"hs":0.99,"hl":1,"ct":"Europe"},{"id":"ISR","fr":"Israël","ne":"Israel","y":2024,"g2":99.0,"g3":99.0,"g4":99.0,"g5":30.0,"y5":2021,"fx":29.18,"yfx":2024,"net":88.2,"ynet":2024,"ph":97.0,"yph":2024,"gdp":42596,"ygdp":2025,"sm":65.96,"sf":281.29,"ns":0.759,"nl":2,"m1":0.04,"m2":0.28,"hs":0.948,"hl":1,"ct":"Asie et Moyen-Orient"},{"id":"ITA","fr":"Italie","ne":"Italy","y":2024,"g2":100.0,"g3":100.0,"g4":100.0,"g5":90.0,"y5":2024,"fx":31.78,"yfx":2024,"net":89.2,"ynet":2024,"ph":96.0,"yph":2024,"gdp":34716,"ygdp":2025,"sm":92.81,"sf":117.11,"ns":0.87,"nl":1,"m1":0.05,"m2":0.35,"hs":0.938,"hl":1,"ct":"Europe"},{"id":"JAM","fr":"Jamaïque","ne":"Jamaica","y":2024,"g2":100.0,"g3":99.0,"g4":99.0,"g5":0.0,"y5":2024,"fx":15.98,"yfx":2024,"net":90.1,"ynet":2024,"ph":87.5,"yph":2024,"gdp":6106,"ygdp":2025,"ns":0.618,"nl":3,"m1":0.29,"m2":1.97,"hs":0.821,"hl":2,"ct":"Amérique du Nord, centrale et Caraïbes"},{"id":"JOR","fr":"Jordanie","ne":"Jordan","y":2024,"g2":99.9,"g3":99.9,"g4":99.9,"g5":38.3,"y5":2024,"fx":7.02,"yfx":2024,"net":95.6,"ynet":2024,"ph":88.4,"yph":2024,"gdp":4579,"ygdp":2025,"sm":45.86,"sf":194.1,"ns":0.642,"nl":3,"m1":0.39,"m2":2.62,"hs":0.813,"hl":2,"ct":"Asie et Moyen-Orient"},{"id":"JPN","fr":"Japon","ne":"Japan","y":2024,"g2":99.9,"g3":99.9,"g4":98.1,"y2":2024,"g5":96.6,"y5":2023,"fx":38.63,"yfx":2023,"net":85.5,"ynet":2024,"ph":93.8,"yph":2024,"gdp":38619,"ygdp":2025,"sm":70.28,"sf":255.27,"ns":0.94,"nl":1,"m1":0.05,"m2":0.31,"hs":0.924,"hl":1,"ct":"Asie et Moyen-Orient"},{"id":"KAZ","fr":"Kazakhstan","ne":"Kazakhstan","y":2024,"g2":98.2,"g3":92.2,"g4":91.6,"g5":45.8,"y5":2024,"fx":15.32,"yfx":2024,"net":93.4,"ynet":2024,"ph":93.8,"yph":2024,"gdp":12492,"ygdp":2025,"sm":93.68,"sf":88.1,"ns":0.654,"nl":3,"m1":0.14,"m2":0.96,"hs":0.895,"hl":1,"ct":"Asie et Moyen-Orient"},{"id":"KEN","fr":"Kenya","ne":"Kenya","y":2024,"g2":98.0,"g3":98.0,"g4":97.3,"g5":14.0,"y5":2024,"fx":3.04,"yfx":2024,"net":35.0,"ynet":2024,"ph":53.7,"yph":2024,"gdp":1908,"ygdp":2025,"sm":48.78,"sf":16.48,"ns":0.511,"nl":4,"m1":0.94,"m2":6.29,"hs":0.427,"hl":4,"ct":"Afrique"},{"id":"KGZ","fr":"Kirghizstan","ne":"Kyrgyzstan","y":2024,"g2":99.6,"g3":99.6,"g4":99.4,"g5":0.0,"y5":2023,"fx":7.8,"yfx":2024,"net":92.0,"ynet":2024,"ph":93.8,"yph":2024,"gdp":1555,"ygdp":2025,"sm":52.64,"sf":87.14,"ns":0.539,"nl":4,"m1":1.16,"m2":7.72,"hs":0.719,"hl":2,"ct":"Asie et Moyen-Orient"},{"id":"KHM","fr":"Cambodge","ne":"Cambodia","y":2024,"g2":99.5,"g3":93.2,"g4":93.2,"g5":0.0,"y5":2021,"fx":4.15,"yfx":2024,"net":68.5,"ynet":2024,"ph":80.7,"yph":2024,"gdp":2273,"ygdp":2025,"sm":181.12,"sf":53.08,"ns":0.531,"nl":4,"m1":0.79,"m2":5.28,"hs":0.639,"hl":3,"ct":"Asie et Moyen-Orient"},{"id":"KIR","fr":"Kiribati","ne":"Kiribati","y":2024,"g2":77.0,"g3":76.0,"g4":62.0,"g5":0.0,"y5":2024,"fx":0.03,"yfx":2024,"net":89.4,"ynet":2024,"ph":59.4,"yph":2024,"gdp":2109,"ygdp":2025,"ns":0.345,"nl":5,"m1":0.85,"m2":5.69,"hs":0.62,"hl":3,"ct":"Océanie"},{"id":"KNA","fr":"Saint-Christophe-et-Niévès","ne":"St. Kitts and Nevis","y":2024,"g2":100.0,"g3":100.0,"g4":100.0,"y2":2022,"fx":46.74,"yfx":2022,"net":76.9,"ynet":2024,"ph":85.8,"yph":2024,"gdp":22238,"ygdp":2025,"ns":1.0,"nl":1,"m1":0.08,"m2":0.54,"hs":0.844,"hl":2,"ct":"Amérique du Nord, centrale et Caraïbes"},{"id":"KOR","fr":"Corée du Sud","ne":"Korea","y":2024,"g2":99.9,"g3":99.9,"g4":99.9,"g5":94.0,"y5":2023,"fx":47.8,"yfx":2024,"net":97.9,"ynet":2024,"ph":97.9,"yph":2024,"gdp":37470,"ygdp":2025,"sm":265.2,"sf":257.76,"ns":0.988,"nl":1,"m1":0.05,"m2":0.32,"hs":0.975,"hl":1,"ct":"Asie et Moyen-Orient"},{"id":"KOS","fr":"Kosovo","ne":"Kosovo","y":2022,"g2":95.0,"g3":95.0,"g4":84.4,"net":89.4,"ynet":2018,"gdp":5899,"ygdp":2025,"sm":151.95,"sf":89.32,"ns":0.82,"nl":2,"m1":0.31,"m2":2.03,"hs":0.784,"hl":2,"ct":"Europe"},{"id":"KWT","fr":"Koweït","ne":"Kuwait","y":2024,"g2":100.0,"g3":100.0,"g4":100.0,"y2":2023,"g5":99.9,"y5":2023,"fx":1.01,"yfx":2023,"net":100.0,"ynet":2025,"ph":99.9,"yph":2025,"gdp":24963,"ygdp":2025,"sm":372.76,"sf":230.24,"ns":0.799,"nl":2,"m1":0.07,"m2":0.48,"hs":0.969,"hl":1,"ct":"Asie et Moyen-Orient"},{"id":"LAO","fr":"Laos","ne":"Lao PDR","y":2024,"g2":97.0,"g3":95.6,"g4":76.0,"y2":2023,"g5":17.0,"y5":2023,"fx":2.72,"yfx":2023,"net":65.6,"ynet":2024,"ph":76.9,"yph":2024,"gdp":2807,"ygdp":2025,"sm":44.63,"sf":56.3,"ns":0.448,"nl":4,"m1":0.64,"m2":4.28,"hs":0.637,"hl":3,"ct":"Asie et Moyen-Orient"},{"id":"LBN","fr":"Liban","ne":"Lebanon","y":2024,"g2":99.68,"g3":99.61,"g4":99.2,"y2":2022,"g5":0.0,"y5":2021,"fx":7.29,"yfx":2022,"net":80.6,"ynet":2024,"ph":86.5,"yph":2024,"gdp":5391,"ygdp":2024,"sm":40.62,"sf":19.9,"ns":0.51,"nl":4,"m1":0.33,"m2":2.23,"hs":0.777,"hl":2,"ct":"Asie et Moyen-Orient"},{"id":"LBR","fr":"Liberia","ne":"Liberia","y":2024,"g2":85.4,"g3":85.4,"g4":80.0,"y2":2023,"g5":0.0,"y5":2021,"fx":0.27,"yfx":2022,"net":32.2,"ynet":2024,"ph":54.8,"yph":2024,"gdp":684,"ygdp":2025,"ns":0.431,"nl":4,"m1":2.63,"m2":17.54,"hs":0.352,"hl":5,"ct":"Afrique"},{"id":"LBY","fr":"Libye","ne":"Libya","y":2024,"g2":98.0,"g3":98.0,"g4":90.0,"y2":2022,"g5":0.0,"y5":2022,"fx":4.52,"yfx":2022,"net":82.0,"ynet":2024,"ph":87.3,"yph":2024,"gdp":8634,"ygdp":2025,"sm":22.89,"sf":11.65,"ns":0.451,"nl":4,"m1":0.21,"m2":1.39,"hs":0.82,"hl":2,"ct":"Afrique"},{"id":"LCA","fr":"Sainte-Lucie","ne":"Saint Lucia","y":2024,"g2":100.0,"g3":100.0,"g4":96.0,"y2":2022,"fx":13.57,"yfx":2022,"net":68.2,"ynet":2024,"ph":86.3,"yph":2024,"gdp":12094,"ygdp":2025,"ns":0.775,"nl":2,"m1":0.15,"m2":0.99,"hs":0.791,"hl":2,"ct":"Amérique du Nord, centrale et Caraïbes"},{"id":"LIE","fr":"Liechtenstein","ne":"Liechtenstein","y":2024,"g2":100.0,"g3":99.0,"g4":98.33,"g5":90.0,"y5":2024,"fx":50.01,"yfx":2024,"net":98.3,"ynet":2024,"ph":97.7,"yph":2024,"gdp":167187,"ygdp":2015,"ns":0.968,"nl":1,"m1":0.01,"m2":0.07,"hs":0.987,"hl":1,"ct":"Europe"},{"id":"LKA","fr":"Sri Lanka","ne":"Sri Lanka","y":2024,"g2":99.52,"g3":97.4,"g4":97.4,"g5":0.0,"y5":2023,"fx":8.47,"yfx":2024,"net":54.6,"ynet":2024,"ph":65.9,"yph":2024,"gdp":4439,"ygdp":2025,"sm":57.14,"sf":38.61,"ns":0.521,"nl":4,"m1":0.41,"m2":2.7,"hs":0.609,"hl":3,"ct":"Asie et Moyen-Orient"},{"id":"LSO","fr":"Lesotho","ne":"Lesotho","y":2024,"g2":95.8,"g3":95.8,"g4":85.1,"g5":44.9,"y5":2024,"fx":0.38,"yfx":2024,"net":51.8,"ynet":2024,"ph":75.2,"yph":2024,"gdp":1021,"ygdp":2025,"ns":0.571,"nl":3,"m1":1.76,"m2":11.75,"hs":0.501,"hl":4,"ct":"Afrique"},{"id":"LTU","fr":"Lituanie","ne":"Lithuania","y":2024,"g2":100.0,"g3":99.99,"g4":99.99,"g5":99.7,"y5":2024,"fx":27.85,"yfx":2024,"net":89.2,"ynet":2024,"ph":94.4,"yph":2024,"gdp":19763,"ygdp":2025,"sm":134.23,"sf":218.67,"ns":0.921,"nl":1,"m1":0.09,"m2":0.61,"hs":0.906,"hl":1,"ct":"Europe"},{"id":"LUX","fr":"Luxembourg","ne":"Luxembourg","y":2024,"g2":100.0,"g3":100.0,"g4":100.0,"y2":2023,"g5":99.0,"y5":2023,"fx":40.32,"yfx":2024,"net":99.1,"ynet":2025,"ph":98.7,"yph":2024,"gdp":103292,"ygdp":2025,"sm":173.19,"sf":221.23,"ns":0.989,"nl":1,"m1":0.02,"m2":0.12,"hs":0.993,"hl":1,"ct":"Europe"},{"id":"LVA","fr":"Lettonie","ne":"Latvia","y":2024,"g2":99.0,"g3":99.0,"g4":95.0,"g5":70.0,"y5":2023,"fx":25.75,"yfx":2024,"net":92.7,"ynet":2024,"gdp":16892,"ygdp":2025,"sm":157.04,"sf":146.87,"ns":0.819,"nl":2,"m1":0.11,"m2":0.71,"hs":0.89,"hl":1,"ct":"Europe"},{"id":"MAC","fr":"R.A.S. chinoise de Macao","ne":"Macao","y":2024,"g2":99.9,"g3":99.7,"g4":99.7,"g5":92.7,"y5":2024,"fx":29.86,"yfx":2024,"net":89.8,"ynet":2024,"ph":93.4,"yph":2024,"gdp":66444,"ygdp":2025,"ns":0.922,"nl":1,"m1":0.03,"m2":0.18,"hs":0.946,"hl":1,"ct":"Asie et Moyen-Orient"},{"id":"MAR","fr":"Maroc","ne":"Morocco","y":2024,"g2":99.5,"g3":99.35,"g4":99.8,"g5":0.0,"y5":2023,"fx":7.3,"yfx":2024,"net":91.2,"ynet":2024,"ph":97.0,"yph":2024,"gdp":3644,"ygdp":2025,"sm":77.54,"sf":56.22,"ns":0.541,"nl":4,"m1":0.49,"m2":3.29,"hs":0.808,"hl":2,"ct":"Afrique"},{"id":"MCO","fr":"Monaco","ne":"Monaco","y":2024,"g2":100.0,"g3":100.0,"g4":100.0,"g5":100.0,"y5":2024,"fx":55.68,"yfx":2024,"net":99.0,"ynet":2024,"ph":99.5,"yph":2024,"gdp":247170,"ygdp":2024,"ns":1.0,"nl":1,"m1":0.01,"m2":0.05,"hs":0.995,"hl":1,"ct":"Europe"},{"id":"MDA","fr":"Moldavie","ne":"Moldova","y":2024,"g2":99.99,"g3":99.9,"g4":99.4,"g5":0.0,"y5":2021,"fx":29.63,"yfx":2024,"net":77.4,"ynet":2024,"ph":90.4,"yph":2024,"gdp":4019,"ygdp":2025,"sm":61.14,"sf":153.46,"ns":0.673,"nl":3,"m1":0.45,"m2":2.99,"hs":0.753,"hl":2,"ct":"Europe"},{"id":"MDG","fr":"Madagascar","ne":"Madagascar","y":2024,"g2":88.54,"g3":69.2,"g4":34.63,"y2":2023,"g5":6.12,"y5":2023,"fx":0.12,"yfx":2023,"net":18.7,"ynet":2024,"ph":44.4,"yph":2024,"gdp":457,"ygdp":2025,"ns":0.239,"nl":5,"m1":3.94,"m2":26.26,"hs":0.256,"hl":5,"ct":"Afrique"},{"id":"MDV","fr":"Maldives","ne":"Maldives","y":2024,"g2":100.0,"g3":100.0,"g4":100.0,"g5":69.0,"y5":2024,"fx":19.65,"yfx":2024,"net":85.2,"ynet":2024,"ph":92.7,"yph":2024,"gdp":12499,"ygdp":2025,"ns":0.807,"nl":2,"m1":0.14,"m2":0.96,"hs":0.866,"hl":1,"ct":"Asie et Moyen-Orient"},{"id":"MEX","fr":"Mexique","ne":"Mexico","y":2024,"g2":98.42,"g3":97.4,"g4":97.4,"g5":37.13,"y5":2023,"fx":21.74,"yfx":2024,"net":83.1,"ynet":2024,"ph":81.2,"yph":2024,"gdp":10257,"ygdp":2025,"sm":44.08,"sf":104.25,"ns":0.675,"nl":3,"m1":0.18,"m2":1.17,"hs":0.81,"hl":2,"ct":"Amérique du Nord, centrale et Caraïbes"},{"id":"MHL","fr":"Îles Marshall","ne":"Marshall Is.","fx":2.35,"yfx":2022,"net":65.9,"ynet":2024,"ph":77.1,"yph":2024,"gdp":6174,"ygdp":2025,"m1":0.29,"m2":1.94,"hs":0.713,"hl":2,"ct":"Océanie"},{"id":"MKD","fr":"Macédoine du Nord","ne":"Macedonia","y":2024,"g2":99.94,"g3":99.87,"g4":99.74,"g5":97.01,"y5":2024,"fx":29.89,"yfx":2024,"net":93.1,"ynet":2025,"ph":92.3,"yph":2024,"gdp":6873,"ygdp":2025,"sm":166.15,"sf":56.88,"ns":0.884,"nl":1,"m1":0.26,"m2":1.75,"hs":0.858,"hl":1,"ct":"Europe"},{"id":"MLI","fr":"Mali","ne":"Mali","y":2024,"g2":100.0,"g3":92.38,"g4":81.0,"y2":2023,"g5":0.0,"y5":2022,"fx":0.77,"yfx":2022,"net":36.8,"ynet":2024,"ph":69.2,"yph":2024,"gdp":934,"ygdp":2025,"ns":0.447,"nl":4,"m1":1.93,"m2":12.85,"hs":0.431,"hl":4,"ct":"Afrique"},{"id":"MLT","fr":"Malte","ne":"Malta","y":2024,"g2":100.0,"g3":100.0,"g4":100.0,"g5":100.0,"y5":2024,"fx":44.51,"yfx":2024,"net":93.9,"ynet":2024,"ph":97.8,"yph":2024,"gdp":35197,"ygdp":2025,"ns":1.0,"nl":1,"m1":0.05,"m2":0.34,"hs":0.959,"hl":1,"ct":"Europe"},{"id":"MMR","fr":"Myanmar (Birmanie)","ne":"Myanmar","y":2024,"g2":96.38,"g3":95.44,"g4":94.54,"y2":2023,"g5":0.0,"y5":2024,"fx":2.87,"yfx":2024,"net":45.4,"ynet":2020,"ph":74.5,"yph":2021,"gdp":1128,"ygdp":2025,"ns":0.518,"nl":4,"m1":1.6,"m2":10.64,"hs":0.484,"hl":4,"ct":"Asie et Moyen-Orient"},{"id":"MNE","fr":"Monténégro","ne":"Montenegro","y":2024,"g2":98.56,"g3":98.1,"g4":98.1,"g5":91.23,"y5":2024,"fx":32.31,"yfx":2024,"net":88.9,"ynet":2024,"ph":95.0,"yph":2024,"gdp":8780,"ygdp":2025,"sm":104.59,"sf":144.78,"ns":0.881,"nl":1,"m1":0.21,"m2":1.37,"hs":0.869,"hl":1,"ct":"Europe"},{"id":"MNG","fr":"Mongolie","ne":"Mongolia","y":2024,"g2":100.0,"g3":100.0,"g4":99.0,"g5":0.0,"y5":2021,"fx":15.78,"yfx":2024,"net":85.1,"ynet":2024,"ph":92.1,"yph":2024,"gdp":4882,"ygdp":2025,"ns":0.618,"nl":3,"m1":0.37,"m2":2.46,"hs":0.801,"hl":2,"ct":"Asie et Moyen-Orient"},{"id":"MNP","fr":"Îles Mariannes du Nord","ne":"N. Mariana Is.","y":2024,"g2":null,"g3":34.78,"g4":10.0,"gdp":19462,"ygdp":2022,"ns":0.155,"nl":5,"m1":0.09,"m2":0.62,"ct":"Océanie"},{"id":"MOZ","fr":"Mozambique","ne":"Mozambique","y":2024,"g2":88.0,"g3":86.0,"g4":84.0,"g5":10.0,"y5":2024,"fx":0.14,"yfx":2024,"net":20.5,"ynet":2024,"ph":79.9,"yph":2024,"gdp":586,"ygdp":2025,"ns":0.471,"nl":4,"m1":3.07,"m2":20.48,"hs":0.397,"hl":5,"ct":"Afrique"},{"id":"MRT","fr":"Mauritanie","ne":"Mauritania","y":2024,"g2":97.0,"g3":78.0,"g4":73.0,"y2":2023,"g5":0.0,"y5":2021,"fx":0.95,"yfx":2024,"net":45.8,"ynet":2024,"ph":83.2,"yph":2024,"gdp":1713,"ygdp":2025,"ns":0.398,"nl":5,"m1":1.05,"m2":7.01,"hs":0.552,"hl":3,"ct":"Afrique"},{"id":"MUS","fr":"Maurice","ne":"Mauritius","y":2024,"g2":99.0,"g3":99.0,"g4":99.0,"g5":65.0,"y5":2024,"fx":27.97,"yfx":2024,"net":73.3,"ynet":2024,"ph":89.0,"yph":2024,"gdp":12315,"ygdp":2025,"ns":0.842,"nl":2,"m1":0.15,"m2":0.97,"hs":0.817,"hl":2,"ct":"Afrique"},{"id":"MWI","fr":"Malawi","ne":"Malawi","y":2024,"g2":90.0,"g3":89.39,"g4":88.89,"g5":0.0,"y5":2024,"fx":0.09,"yfx":2024,"net":19.0,"ynet":2024,"ph":57.2,"yph":2024,"gdp":548,"ygdp":2025,"ns":0.472,"nl":4,"m1":3.28,"m2":21.9,"hs":0.31,"hl":5,"ct":"Afrique"},{"id":"MYS","fr":"Malaisie","ne":"Malaysia","y":2024,"g2":98.6,"g3":98.6,"g4":98.6,"g5":82.4,"y5":2024,"fx":13.55,"yfx":2024,"net":98.0,"ynet":2024,"ph":98.3,"yph":2024,"gdp":12352,"ygdp":2025,"sm":153.2,"sf":168.07,"ns":0.802,"nl":2,"m1":0.15,"m2":0.97,"hs":0.924,"hl":1,"ct":"Asie et Moyen-Orient"},{"id":"NAM","fr":"Namibie","ne":"Namibia","y":2024,"g2":100.0,"g3":89.0,"g4":88.0,"g5":0.0,"y5":2024,"fx":2.83,"yfx":2024,"net":64.9,"ynet":2024,"ph":79.7,"yph":2024,"gdp":4019,"ygdp":2025,"ns":0.484,"nl":4,"m1":0.45,"m2":2.99,"hs":0.678,"hl":3,"ct":"Afrique"},{"id":"NCL","fr":"Nouvelle-Calédonie","ne":"New Caledonia","y":2024,"g2":97.4,"g3":97.4,"g4":79.5,"y2":2022,"g5":0.0,"y5":2021,"fx":19.37,"yfx":2022,"gdp":30859,"ygdp":2015,"ns":0.556,"nl":3,"m1":0.06,"m2":0.39,"ct":"Océanie"},{"id":"NER","fr":"Niger","ne":"Niger","y":2024,"g2":87.0,"g3":44.0,"g4":40.0,"g5":0.0,"y5":2021,"fx":0.11,"yfx":2024,"net":15.6,"ynet":2024,"ph":63.9,"yph":2024,"gdp":610,"ygdp":2025,"ns":0.217,"nl":5,"m1":2.95,"m2":19.67,"hs":0.328,"hl":5,"ct":"Afrique"},{"id":"NGA","fr":"Nigeria","ne":"Nigeria","y":2024,"g2":95.31,"g3":89.42,"g4":84.6,"g5":13.28,"y5":2024,"fx":0.08,"yfx":2024,"net":41.2,"ynet":2024,"ph":69.5,"yph":2024,"gdp":2369,"ygdp":2025,"sm":50.53,"sf":36.81,"ns":0.449,"nl":4,"m1":0.76,"m2":5.07,"hs":0.521,"hl":4,"ct":"Afrique"},{"id":"NIC","fr":"Nicaragua","ne":"Nicaragua","y":2024,"g2":87.7,"g3":87.7,"g4":79.0,"g5":0.0,"y5":2024,"fx":5.78,"yfx":2024,"net":61.4,"ynet":2024,"ph":83.0,"yph":2024,"gdp":2372,"ygdp":2025,"ns":0.462,"nl":4,"m1":0.76,"m2":5.06,"hs":0.629,"hl":3,"ct":"Amérique du Nord, centrale et Caraïbes"},{"id":"NIU","fr":"Niue","ne":"Niue","y":2024,"g2":null,"g3":90.0,"g4":70.0,"ns":0.744,"nl":2,"ct":"Océanie"},{"id":"NLD","fr":"Pays-Bas","ne":"Netherlands","y":2024,"g2":99.0,"g3":99.0,"g4":99.0,"g5":99.0,"y5":2024,"fx":42.98,"yfx":2024,"net":97.0,"ynet":2024,"ph":91.6,"yph":2024,"gdp":51817,"ygdp":2025,"sm":178.0,"sf":237.66,"ns":0.99,"nl":1,"m1":0.03,"m2":0.23,"hs":0.962,"hl":1,"ct":"Europe"},{"id":"NOR","fr":"Norvège","ne":"Norway","y":2024,"g2":100.0,"g3":100.0,"g4":100.0,"g5":99.7,"y5":2024,"fx":45.16,"yfx":2024,"net":99.0,"ynet":2024,"ph":98.2,"yph":2024,"gdp":83813,"ygdp":2025,"sm":167.28,"sf":177.11,"ns":0.978,"nl":1,"m1":0.02,"m2":0.14,"hs":0.991,"hl":1,"ct":"Europe"},{"id":"NPL","fr":"Népal","ne":"Nepal","y":2024,"g2":100.0,"g3":90.0,"g4":86.0,"g5":0.0,"y5":2021,"fx":10.07,"yfx":2024,"net":46.3,"ynet":2024,"ph":78.4,"yph":2024,"gdp":1234,"ygdp":2025,"ns":0.519,"nl":4,"m1":1.46,"m2":9.72,"hs":0.506,"hl":4,"ct":"Asie et Moyen-Orient"},{"id":"NRU","fr":"Nauru","ne":"Nauru","y":2024,"g2":98.0,"g3":98.0,"g4":78.98,"y2":2022,"fx":9.96,"yfx":2022,"net":83.0,"ynet":2024,"ph":88.0,"yph":2024,"gdp":8340,"ygdp":2025,"ns":0.653,"nl":3,"m1":0.22,"m2":1.44,"hs":0.824,"hl":2,"ct":"Océanie"},{"id":"NZL","fr":"Nouvelle-Zélande","ne":"New Zealand","y":2024,"g2":98.63,"g3":98.63,"g4":98.5,"g5":40.44,"y5":2024,"fx":38.05,"yfx":2024,"net":93.5,"ynet":2024,"ph":95.9,"yph":2024,"gdp":41336,"ygdp":2025,"sm":122.18,"sf":201.91,"ns":0.836,"nl":2,"m1":0.04,"m2":0.29,"hs":0.959,"hl":1,"ct":"Océanie"},{"id":"OMN","fr":"Oman","ne":"Oman","y":2024,"g2":100.0,"g3":100.0,"g4":99.0,"g5":89.0,"y5":2024,"fx":11.06,"yfx":2024,"net":95.3,"ynet":2024,"ph":98.5,"yph":2024,"gdp":17074,"ygdp":2025,"sm":169.87,"sf":96.05,"ns":0.784,"nl":2,"m1":0.11,"m2":0.7,"hs":0.932,"hl":1,"ct":"Asie et Moyen-Orient"},{"id":"PAK","fr":"Pakistan","ne":"Pakistan","y":2024,"g2":92.0,"g3":81.0,"g4":81.0,"g5":0.0,"y5":2023,"fx":1.47,"yfx":2024,"net":57.3,"ynet":2024,"ph":49.8,"yph":2024,"gdp":1669,"ygdp":2025,"sm":26.46,"sf":17.9,"ns":0.39,"nl":5,"m1":1.08,"m2":7.19,"hs":0.468,"hl":4,"ct":"Asie et Moyen-Orient"},{"id":"PAN","fr":"Panama","ne":"Panama","y":2024,"g2":96.0,"g3":95.0,"g4":85.0,"y2":2023,"g5":0.0,"y5":2023,"fx":18.13,"yfx":2023,"net":72.8,"ynet":2024,"ph":79.9,"yph":2024,"gdp":17650,"ygdp":2025,"sm":33.26,"sf":219.49,"ns":0.566,"nl":3,"m1":0.1,"m2":0.68,"hs":0.801,"hl":2,"ct":"Amérique du Nord, centrale et Caraïbes"},{"id":"PER","fr":"Pérou","ne":"Peru","y":2024,"g2":95.8,"g3":94.27,"g4":93.28,"g5":27.54,"y5":2024,"fx":11.68,"yfx":2024,"net":82.0,"ynet":2024,"ph":86.5,"yph":2024,"gdp":6891,"ygdp":2025,"sm":40.02,"sf":258.37,"ns":0.629,"nl":3,"m1":0.26,"m2":1.74,"hs":0.805,"hl":2,"ct":"Amérique du Sud"},{"id":"PHL","fr":"Philippines","ne":"Philippines","y":2024,"g2":99.0,"g3":98.69,"g4":98.69,"g5":72.41,"y5":2024,"fx":7.14,"yfx":2024,"net":67.3,"ynet":2024,"ph":79.7,"yph":2024,"gdp":4066,"ygdp":2025,"sm":58.24,"sf":109.86,"ns":0.687,"nl":3,"m1":0.44,"m2":2.95,"hs":0.687,"hl":3,"ct":"Asie et Moyen-Orient"},{"id":"PLW","fr":"Palaos","ne":"Palau","y":2024,"g2":98.0,"g3":95.0,"g4":null,"y2":2022,"fx":7.33,"yfx":2023,"net":83.9,"ynet":2024,"ph":84.7,"yph":2024,"gdp":15617,"ygdp":2025,"m1":0.12,"m2":0.77,"hs":0.845,"hl":2,"ct":"Océanie"},{"id":"PNG","fr":"Papouasie-Nouvelle-Guinée","ne":"Papua New Guinea","y":2024,"g2":84.0,"g3":76.0,"g4":76.0,"g5":0.0,"y5":2024,"fx":0.23,"yfx":2024,"net":18.8,"ynet":2024,"ph":48.1,"yph":2024,"gdp":2665,"ygdp":2025,"ns":0.404,"nl":4,"m1":0.68,"m2":4.5,"hs":0.39,"hl":5,"ct":"Océanie"},{"id":"POL","fr":"Pologne","ne":"Poland","y":2024,"g2":100.0,"g3":100.0,"g4":100.0,"g5":91.0,"y5":2024,"fx":25.36,"yfx":2024,"net":88.6,"ynet":2024,"ph":93.5,"yph":2023,"gdp":18707,"ygdp":2025,"sm":122.33,"sf":223.25,"ns":0.887,"nl":1,"m1":0.1,"m2":0.64,"hs":0.898,"hl":1,"ct":"Europe"},{"id":"PRI","fr":"Porto Rico","ne":"Puerto Rico","y":2024,"g2":100.0,"g3":100.0,"g4":90.0,"g5":49.0,"y5":2021,"fx":27.99,"yfx":2024,"net":87.3,"ynet":2022,"gdp":31250,"ygdp":2025,"ns":0.768,"nl":2,"m1":0.06,"m2":0.38,"hs":0.91,"hl":1,"ct":"Amérique du Nord, centrale et Caraïbes"},{"id":"PRK","fr":"Corée du Nord","ne":"Dem. Rep. Korea","y":2024,"g2":95.09,"g3":94.0,"g4":0.0,"y2":2022,"g5":0.0,"y5":2021,"ns":0.145,"nl":5,"ct":"Asie et Moyen-Orient"},{"id":"PRT","fr":"Portugal","ne":"Portugal","y":2024,"g2":100.0,"g3":100.0,"g4":100.0,"g5":98.7,"y5":2024,"fx":45.24,"yfx":2024,"net":88.5,"ynet":2024,"ph":97.4,"yph":2024,"gdp":22851,"ygdp":2025,"sm":137.64,"sf":243.84,"ns":0.989,"nl":1,"m1":0.08,"m2":0.53,"hs":0.921,"hl":1,"ct":"Europe"},{"id":"PRY","fr":"Paraguay","ne":"Paraguay","y":2024,"g2":99.83,"g3":99.61,"g4":96.9,"y2":2023,"g5":0.0,"y5":2023,"fx":12.88,"yfx":2023,"net":81.6,"ynet":2024,"ph":81.8,"yph":2024,"gdp":7029,"ygdp":2025,"sm":26.22,"sf":118.56,"ns":0.552,"nl":3,"m1":0.26,"m2":1.71,"hs":0.789,"hl":2,"ct":"Amérique du Sud"},{"id":"PSE","fr":"Territoires palestiniens","ne":"Palestine","y":2024,"g2":98.0,"g3":58.0,"g4":0.0,"y2":2023,"g5":0.0,"y5":2022,"fx":8.16,"yfx":2024,"net":86.6,"ynet":2023,"ph":82.7,"yph":2024,"gdp":2302,"ygdp":2025,"ns":0.116,"nl":5,"m1":0.78,"m2":5.21,"hs":0.701,"hl":2,"ct":"Asie et Moyen-Orient"},{"id":"PYF","fr":"Polynésie française","ne":"Fr. Polynesia","y":2024,"g2":98.0,"g3":90.0,"g4":90.0,"y2":2023,"fx":35.55,"yfx":2023,"gdp":20847,"ygdp":2024,"ns":0.897,"nl":1,"m1":0.09,"m2":0.58,"ct":"Océanie"},{"id":"QAT","fr":"Qatar","ne":"Qatar","y":2024,"g2":100.0,"g3":100.0,"g4":100.0,"g5":98.95,"y5":2024,"fx":11.82,"yfx":2024,"net":98.1,"ynet":2024,"ph":98.6,"yph":2024,"gdp":61735,"ygdp":2025,"sm":576.06,"sf":211.97,"ns":0.846,"nl":2,"m1":0.03,"m2":0.19,"hs":0.989,"hl":1,"ct":"Asie et Moyen-Orient"},{"id":"ROU","fr":"Roumanie","ne":"Romania","y":2024,"g2":99.77,"g3":99.64,"g4":99.06,"g5":39.8,"y5":2024,"fx":35.8,"yfx":2024,"net":91.3,"ynet":2024,"ph":99.1,"yph":2024,"gdp":12565,"ygdp":2025,"sm":87.32,"sf":283.06,"ns":0.824,"nl":2,"m1":0.14,"m2":0.96,"hs":0.907,"hl":1,"ct":"Europe"},{"id":"RUS","fr":"Russie","ne":"Russia","y":2024,"g2":99.4,"g3":97.0,"g4":93.0,"g5":0.0,"y5":2021,"fx":27.13,"yfx":2024,"net":94.4,"ynet":2024,"ph":98.8,"yph":2024,"gdp":11216,"ygdp":2025,"ns":0.657,"nl":3,"m1":0.16,"m2":1.07,"hs":0.91,"hl":1,"ct":"Europe"},{"id":"RWA","fr":"Rwanda","ne":"Rwanda","y":2024,"g2":99.84,"g3":99.83,"g4":98.76,"g5":0.0,"y5":2024,"fx":0.6,"yfx":2024,"net":31.7,"ynet":2024,"ph":51.5,"yph":2024,"gdp":1116,"ygdp":2025,"ns":0.528,"nl":4,"m1":1.61,"m2":10.75,"hs":0.362,"hl":5,"ct":"Afrique"},{"id":"SAU","fr":"Arabie saoudite","ne":"Saudi Arabia","y":2024,"g2":100.0,"g3":100.0,"g4":100.0,"g5":84.0,"y5":2024,"fx":44.07,"yfx":2024,"net":100.0,"ynet":2024,"ph":100.0,"yph":2024,"gdp":25066,"ygdp":2025,"sm":226.53,"sf":167.93,"ns":0.943,"nl":1,"m1":0.07,"m2":0.48,"hs":0.969,"hl":1,"ct":"Asie et Moyen-Orient"},{"id":"SDN","fr":"Soudan","ne":"Sudan","y":2024,"g2":91.6,"g3":88.0,"g4":54.0,"y2":2022,"g5":0.0,"y5":2021,"fx":0.06,"yfx":2022,"net":18.6,"ynet":2017,"ph":62.8,"yph":2016,"gdp":582,"ygdp":2025,"ns":0.326,"nl":5,"m1":3.09,"m2":20.62,"hs":0.331,"hl":5,"ct":"Afrique"},{"id":"SEN","fr":"Sénégal","ne":"Senegal","y":2024,"g2":99.5,"g3":99.5,"g4":97.5,"y2":2023,"g5":0.0,"y5":2021,"fx":4.04,"yfx":2024,"net":60.1,"ynet":2024,"ph":79.4,"yph":2024,"gdp":1582,"ygdp":2025,"ns":0.542,"nl":4,"m1":1.14,"m2":7.59,"hs":0.574,"hl":3,"ct":"Afrique"},{"id":"SGP","fr":"Singapour","ne":"Singapore","y":2024,"g2":100.0,"g3":100.0,"g4":100.0,"g5":95.0,"y5":2024,"fx":27.81,"yfx":2024,"net":94.4,"ynet":2024,"ph":99.8,"yph":2024,"gdp":70684,"ygdp":2025,"sm":197.89,"sf":425.46,"ns":0.929,"nl":1,"m1":0.03,"m2":0.17,"hs":0.982,"hl":1,"ct":"Asie et Moyen-Orient"},{"id":"SLB","fr":"Îles Salomon","ne":"Solomon Is.","y":2024,"g2":95.0,"g3":45.0,"g4":35.19,"y2":2022,"g5":0.0,"y5":2021,"fx":0.11,"yfx":2022,"net":29.0,"ynet":2024,"ph":58.6,"yph":2024,"gdp":1828,"ygdp":2025,"ns":0.198,"nl":5,"m1":0.98,"m2":6.56,"hs":0.422,"hl":4,"ct":"Océanie"},{"id":"SLE","fr":"Sierra Leone","ne":"Sierra Leone","y":2024,"g2":96.0,"g3":97.24,"g4":81.58,"y2":2023,"g5":0.0,"y5":2021,"fx":0.0,"yfx":2021,"net":25.1,"ynet":2024,"ph":50.3,"yph":2024,"gdp":1166,"ygdp":2025,"ns":0.45,"nl":4,"m1":1.54,"m2":10.29,"hs":0.34,"hl":5,"ct":"Afrique"},{"id":"SLV","fr":"Salvador","ne":"El Salvador","y":2024,"g2":98.0,"g3":97.0,"g4":80.0,"g5":0.0,"y5":2021,"fx":12.46,"yfx":2024,"net":66.5,"ynet":2024,"ph":79.8,"yph":2024,"gdp":4735,"ygdp":2025,"sm":40.97,"sf":108.77,"ns":0.492,"nl":4,"m1":0.38,"m2":2.53,"hs":0.699,"hl":3,"ct":"Amérique du Nord, centrale et Caraïbes"},{"id":"SMR","fr":"Saint-Marin","ne":"San Marino","y":2024,"g2":99.0,"g3":99.0,"g4":99.0,"y2":2022,"fx":35.79,"yfx":2022,"net":97.4,"ynet":2024,"ph":97.1,"yph":2024,"gdp":51324,"ygdp":2023,"ns":0.961,"nl":1,"m1":0.04,"m2":0.23,"hs":0.982,"hl":1,"ct":"Europe"},{"id":"SOM","fr":"Somalie","ne":"Somalia","y":2024,"g2":90.0,"g3":83.0,"g4":61.0,"y2":2023,"g5":10.0,"y5":2023,"fx":0.72,"yfx":2023,"net":27.9,"ynet":2024,"ph":47.9,"yph":2024,"gdp":465,"ygdp":2025,"ns":0.377,"nl":5,"m1":3.87,"m2":25.81,"hs":0.296,"hl":5,"ct":"Afrique"},{"id":"SRB","fr":"Serbie","ne":"Serbia","y":2024,"g2":99.78,"g3":99.54,"g4":98.8,"g5":0.0,"y5":2024,"fx":33.37,"yfx":2024,"net":87.7,"ynet":2024,"ph":97.4,"yph":2024,"gdp":8804,"ygdp":2025,"sm":164.6,"sf":102.35,"ns":0.718,"nl":2,"m1":0.2,"m2":1.36,"hs":0.874,"hl":1,"ct":"Europe"},{"id":"SSD","fr":"Soudan du Sud","ne":"S. Sudan","y":2024,"g2":65.25,"g3":18.0,"g4":15.0,"y2":2023,"g5":0.0,"y5":2023,"fx":0.0,"yfx":2023,"net":6.7,"ynet":2019,"gdp":1080,"ygdp":2015,"ns":0.083,"nl":5,"m1":1.67,"m2":11.11,"hs":0.162,"hl":5,"ct":"Afrique"},{"id":"STP","fr":"Sao Tomé-et-Principe","ne":"São Tomé and Principe","y":2024,"g2":97.0,"g3":96.0,"g4":96.0,"g5":0.0,"y5":2023,"fx":2.99,"yfx":2024,"net":59.1,"ynet":2024,"ph":70.9,"yph":2024,"gdp":1360,"ygdp":2025,"ns":0.526,"nl":4,"m1":1.32,"m2":8.82,"hs":0.527,"hl":4,"ct":"Afrique"},{"id":"SUR","fr":"Suriname","ne":"Suriname","y":2024,"g2":100.0,"g3":100.0,"g4":82.59,"g5":16.29,"y5":2024,"fx":18.75,"yfx":2024,"net":87.4,"ynet":2023,"ph":89.2,"yph":2024,"gdp":7314,"ygdp":2025,"sm":57.83,"sf":74.2,"ns":0.567,"nl":3,"m1":0.25,"m2":1.64,"hs":0.835,"hl":2,"ct":"Amérique du Sud"},{"id":"SVK","fr":"Slovaquie","ne":"Slovakia","y":2024,"g2":100.0,"g3":99.0,"g4":99.0,"g5":83.0,"y5":2024,"fx":33.81,"yfx":2024,"net":89.8,"ynet":2024,"ph":98.7,"yph":2024,"gdp":19966,"ygdp":2025,"sm":122.09,"sf":114.33,"ns":0.876,"nl":1,"m1":0.09,"m2":0.6,"hs":0.923,"hl":1,"ct":"Europe"},{"id":"SVN","fr":"Slovénie","ne":"Slovenia","y":2024,"g2":99.9,"g3":99.9,"g4":99.9,"g5":96.7,"y5":2024,"fx":34.23,"yfx":2024,"net":90.8,"ynet":2024,"ph":98.0,"yph":2024,"gdp":26367,"ygdp":2025,"sm":145.54,"sf":200.99,"ns":0.947,"nl":1,"m1":0.07,"m2":0.46,"hs":0.937,"hl":1,"ct":"Europe"},{"id":"SWE","fr":"Suède","ne":"Sweden","y":2024,"g2":100.0,"g3":100.0,"g4":100.0,"g5":98.2,"y5":2024,"fx":40.62,"yfx":2024,"net":95.8,"ynet":2025,"ph":95.1,"yph":2024,"gdp":55014,"ygdp":2025,"sm":161.7,"sf":213.29,"ns":0.985,"nl":1,"m1":0.03,"m2":0.22,"hs":0.97,"hl":1,"ct":"Europe"},{"id":"SWZ","fr":"Eswatini","ne":"Swaziland","y":2024,"g2":99.1,"g3":99.1,"g4":87.0,"g5":5.0,"y5":2024,"fx":2.51,"yfx":2024,"net":63.4,"ynet":2024,"ph":83.6,"yph":2024,"gdp":3986,"ygdp":2025,"ns":0.501,"nl":4,"m1":0.45,"m2":3.01,"hs":0.687,"hl":3,"ct":"Afrique"},{"id":"SXM","fr":"Saint-Martin (partie néerlandaise)","ne":"Sint Maarten","gdp":35555,"ygdp":2025,"m1":0.05,"m2":0.34,"ct":"Amérique du Nord, centrale et Caraïbes"},{"id":"SYC","fr":"Seychelles","ne":"Seychelles","y":2024,"g2":99.0,"g3":99.0,"g4":99.0,"fx":31.6,"yfx":2024,"net":87.8,"ynet":2024,"ph":95.0,"yph":2024,"gdp":17379,"ygdp":2025,"ns":0.928,"nl":1,"m1":0.1,"m2":0.69,"hs":0.898,"hl":1,"ct":"Afrique"},{"id":"SYR","fr":"Syrie","ne":"Syria","y":2024,"g2":100.0,"g3":99.0,"g4":74.98,"g5":0.0,"y5":2021,"fx":6.86,"yfx":2023,"net":33.8,"ynet":2018,"gdp":717,"ygdp":2022,"sm":28.27,"sf":4.24,"ns":0.411,"nl":4,"m1":2.51,"m2":16.74,"hs":0.257,"hl":5,"ct":"Asie et Moyen-Orient"},{"id":"TCA","fr":"Îles Turques-et-Caïques","ne":"Turks and Caicos Is.","y":2024,"g2":98.0,"g3":95.0,"g4":95.0,"y2":2022,"gdp":57179,"ygdp":2024,"ns":0.95,"nl":1,"m1":0.03,"m2":0.21,"ct":"Amérique du Nord, centrale et Caraïbes"},{"id":"TCD","fr":"Tchad","ne":"Chad","y":2024,"g2":86.9,"g3":84.5,"g4":60.0,"g5":0.0,"y5":2024,"fx":0.0,"yfx":2024,"net":12.6,"ynet":2024,"ph":44.3,"yph":2024,"gdp":874,"ygdp":2025,"ns":0.346,"nl":5,"m1":2.06,"m2":13.73,"hs":0.268,"hl":5,"ct":"Afrique"},{"id":"TGO","fr":"Togo","ne":"Togo","y":2024,"g2":99.7,"g3":99.7,"g4":99.7,"fx":1.42,"yfx":2024,"net":39.5,"ynet":2024,"ph":59.3,"yph":2024,"gdp":1096,"ygdp":2025,"ns":0.701,"nl":2,"m1":1.64,"m2":10.95,"hs":0.412,"hl":4,"ct":"Afrique"},{"id":"THA","fr":"Thaïlande","ne":"Thailand","y":2024,"g2":99.0,"g3":99.0,"g4":99.0,"g5":95.0,"y5":2024,"fx":14.89,"yfx":2024,"net":90.9,"ynet":2024,"ph":89.0,"yph":2024,"gdp":6783,"ygdp":2025,"sm":137.98,"sf":279.65,"ns":0.854,"nl":1,"m1":0.27,"m2":1.77,"hs":0.839,"hl":2,"ct":"Asie et Moyen-Orient"},{"id":"TJK","fr":"Tadjikistan","ne":"Tajikistan","y":2024,"g2":94.29,"g3":97.3,"g4":84.7,"y2":2022,"fx":0.98,"yfx":2023,"net":55.8,"ynet":2024,"ph":70.7,"yph":2024,"gdp":1593,"ygdp":2025,"ns":0.613,"nl":3,"m1":1.13,"m2":7.53,"hs":0.532,"hl":4,"ct":"Asie et Moyen-Orient"},{"id":"TKM","fr":"Turkménistan","ne":"Turkmenistan","y":2024,"g2":98.0,"g3":90.0,"g4":80.0,"y2":2022,"g5":0.0,"y5":2021,"fx":5.22,"yfx":2022,"net":18.0,"ynet":2016,"ph":86.1,"yph":2024,"gdp":8605,"ygdp":2025,"ns":0.466,"nl":4,"m1":0.21,"m2":1.39,"hs":0.624,"hl":3,"ct":"Asie et Moyen-Orient"},{"id":"TLS","fr":"Timor oriental","ne":"Timor-Leste","y":2024,"g2":96.5,"g3":96.5,"g4":45.0,"g5":0.0,"y5":2021,"fx":0.01,"yfx":2024,"net":35.0,"ynet":2021,"ph":58.3,"yph":2020,"gdp":1214,"ygdp":2025,"ns":0.299,"nl":5,"m1":1.48,"m2":9.88,"hs":0.4,"hl":4,"ct":"Asie et Moyen-Orient"},{"id":"TON","fr":"Tonga","ne":"Tonga","y":2024,"g2":99.0,"g3":99.0,"g4":96.0,"y2":2022,"g5":0.0,"y5":2021,"fx":8.17,"yfx":2022,"net":67.4,"ynet":2024,"ph":73.0,"yph":2024,"gdp":4934,"ygdp":2025,"ns":0.56,"nl":3,"m1":0.36,"m2":2.43,"hs":0.682,"hl":3,"ct":"Océanie"},{"id":"TTO","fr":"Trinité-et-Tobago","ne":"Trinidad and Tobago","y":2024,"g2":100.0,"g3":100.0,"g4":94.0,"g5":0.0,"y5":2021,"fx":27.03,"yfx":2024,"net":82.2,"ynet":2024,"ph":84.1,"yph":2024,"gdp":16191,"ygdp":2025,"ns":0.664,"nl":3,"m1":0.11,"m2":0.74,"hs":0.839,"hl":2,"ct":"Amérique du Nord, centrale et Caraïbes"},{"id":"TUN","fr":"Tunisie","ne":"Tunisia","y":2024,"g2":99.0,"g3":99.0,"g4":96.0,"g5":0.0,"y5":2024,"fx":14.97,"yfx":2024,"net":76.5,"ynet":2024,"ph":90.9,"yph":2024,"gdp":4082,"ygdp":2025,"sm":52.84,"sf":20.24,"ns":0.542,"nl":4,"m1":0.44,"m2":2.94,"hs":0.754,"hl":2,"ct":"Afrique"},{"id":"TUR","fr":"Turquie","ne":"Turkey","y":2024,"g2":99.9,"g3":99.8,"g4":99.7,"g5":0.0,"y5":2021,"fx":23.43,"yfx":2024,"net":89.8,"ynet":2025,"ph":96.6,"yph":2025,"gdp":15883,"ygdp":2025,"sm":110.4,"sf":80.02,"ns":0.645,"nl":3,"m1":0.11,"m2":0.76,"hs":0.905,"hl":1,"ct":"Asie et Moyen-Orient"},{"id":"TUV","fr":"Tuvalu","ne":"Tuvalu","y":2024,"g2":59.28,"g3":83.0,"g4":31.33,"y2":2022,"fx":4.52,"yfx":2022,"net":35.2,"ynet":2017,"ph":87.4,"yph":2020,"gdp":4527,"ygdp":2025,"ns":0.331,"nl":5,"m1":0.4,"m2":2.65,"hs":0.627,"hl":3,"ct":"Océanie"},{"id":"TWN","fr":"Taïwan","ne":"Taiwan","sm":117.38,"sf":270.85,"ct":"Asie et Moyen-Orient"},{"id":"TZA","fr":"Tanzanie","ne":"Tanzania","y":2024,"g2":98.2,"g3":91.0,"g4":88.0,"g5":20.0,"y5":2024,"fx":0.25,"yfx":2024,"net":31.2,"ynet":2024,"ph":85.3,"yph":2024,"gdp":1153,"ygdp":2025,"sm":32.34,"sf":23.84,"ns":0.464,"nl":4,"m1":1.56,"m2":10.41,"hs":0.48,"hl":4,"ct":"Afrique"},{"id":"UGA","fr":"Ouganda","ne":"Uganda","y":2024,"g2":98.0,"g3":97.8,"g4":82.0,"g5":14.9,"y5":2024,"fx":0.21,"yfx":2024,"net":8.9,"ynet":2024,"ph":43.3,"yph":2024,"gdp":1021,"ygdp":2025,"ns":0.489,"nl":4,"m1":1.76,"m2":11.75,"hs":0.261,"hl":5,"ct":"Afrique"},{"id":"UKR","fr":"Ukraine","ne":"Ukraine","y":2024,"g2":99.9,"g3":95.8,"g4":95.0,"y2":2022,"g5":0.0,"y5":2021,"fx":21.65,"yfx":2024,"net":82.5,"ynet":2024,"ph":92.7,"yph":2024,"gdp":2197,"ygdp":2025,"sm":51.61,"sf":92.24,"ns":0.59,"nl":3,"m1":0.82,"m2":5.46,"hs":0.719,"hl":2,"ct":"Europe"},{"id":"URY","fr":"Uruguay","ne":"Uruguay","y":2024,"g2":95.4,"g3":95.4,"g4":92.7,"g5":18.8,"y5":2024,"fx":33.04,"yfx":2024,"net":92.0,"ynet":2024,"ph":95.5,"yph":2024,"gdp":19375,"ygdp":2025,"ns":0.733,"nl":2,"m1":0.09,"m2":0.62,"hs":0.917,"hl":1,"ct":"Amérique du Sud"},{"id":"USA","fr":"États-Unis","ne":"United States","y":2024,"g2":99.0,"g3":99.0,"g4":99.0,"g5":96.0,"y5":2024,"fx":38.86,"yfx":2024,"net":94.7,"ynet":2024,"ph":97.1,"yph":2024,"gdp":67946,"ygdp":2025,"sm":213.29,"sf":309.8,"ns":0.982,"nl":1,"m1":0.03,"m2":0.18,"hs":0.974,"hl":1,"ct":"Amérique du Nord, centrale et Caraïbes"},{"id":"UZB","fr":"Ouzbékistan","ne":"Uzbekistan","y":2024,"g2":99.5,"g3":97.0,"g4":97.0,"g5":18.0,"y5":2024,"fx":34.74,"yfx":2024,"net":89.5,"ynet":2024,"ph":84.8,"yph":2024,"gdp":4733,"ygdp":2025,"sm":55.19,"sf":93.35,"ns":0.702,"nl":2,"m1":0.38,"m2":2.54,"hs":0.785,"hl":2,"ct":"Asie et Moyen-Orient"},{"id":"VCT","fr":"Saint-Vincent-et-les Grenadines","ne":"St. Vin. and Gren.","y":2024,"g2":100.0,"g3":100.0,"g4":90.0,"fx":29.46,"yfx":2024,"net":76.2,"ynet":2024,"ph":85.9,"yph":2024,"gdp":9875,"ygdp":2025,"ns":0.865,"nl":1,"m1":0.18,"m2":1.22,"hs":0.804,"hl":2,"ct":"Amérique du Nord, centrale et Caraïbes"},{"id":"VEN","fr":"Venezuela","ne":"Venezuela","y":2024,"g2":94.0,"g3":85.0,"g4":70.0,"g5":0.0,"y5":2024,"fx":12.94,"yfx":2024,"net":76.7,"ynet":2024,"ph":81.6,"yph":2024,"gdp":1519,"ygdp":2025,"sm":29.39,"sf":100.11,"ns":0.439,"nl":4,"m1":1.18,"m2":7.9,"hs":0.628,"hl":3,"ct":"Amérique du Sud"},{"id":"VGB","fr":"Îles Vierges britanniques","ne":"British Virgin Is.","y":2024,"g2":100.0,"g3":100.0,"g4":100.0,"y2":2022,"fx":24.91,"yfx":2024,"ns":0.884,"nl":1,"ct":"Amérique du Nord, centrale et Caraïbes"},{"id":"VIR","fr":"Îles Vierges des États-Unis","ne":"U.S. Virgin Is.","y":2024,"g2":80.13,"g3":90.0,"g4":90.0,"y2":2022,"fx":10.07,"yfx":2022,"gdp":36983,"ygdp":2022,"ns":0.701,"nl":2,"m1":0.05,"m2":0.32,"ct":"Amérique du Nord, centrale et Caraïbes"},{"id":"VNM","fr":"Viêt Nam","ne":"Vietnam","y":2024,"g2":99.9,"g3":99.85,"g4":99.85,"g5":25.5,"y5":2024,"fx":23.71,"yfx":2024,"net":84.2,"ynet":2024,"ph":84.8,"yph":2024,"gdp":4308,"ygdp":2025,"sm":200.54,"sf":281.72,"ns":0.769,"nl":2,"m1":0.42,"m2":2.79,"hs":0.761,"hl":2,"ct":"Asie et Moyen-Orient"},{"id":"VUT","fr":"Vanuatu","ne":"Vanuatu","y":2024,"g2":90.0,"g3":90.0,"g4":90.0,"g5":0.0,"y5":2024,"fx":1.16,"yfx":2024,"net":22.4,"ynet":2015,"ph":66.8,"yph":2020,"gdp":3249,"ygdp":2025,"ns":0.483,"nl":4,"m1":0.55,"m2":3.69,"hs":0.486,"hl":4,"ct":"Océanie"},{"id":"WLF","fr":"Wallis-et-Futuna","ne":"Wallis and Futuna Is.","y":2024,"g2":85.0,"g3":85.0,"g4":85.0,"y2":2023,"ns":0.85,"nl":1,"ct":"Océanie"},{"id":"WSM","fr":"Samoa","ne":"Samoa","y":2024,"g2":99.0,"g3":99.0,"g4":99.0,"y2":2022,"fx":0.88,"yfx":2022,"ph":70.3,"yph":2020,"gdp":5056,"ygdp":2025,"ns":0.692,"nl":3,"m1":0.36,"m2":2.37,"hs":0.675,"hl":3,"ct":"Océanie"},{"id":"YEM","fr":"Yémen","ne":"Yemen","y":2024,"g2":87.48,"g3":76.33,"g4":56.7,"y2":2023,"g5":0.0,"y5":2023,"fx":1.27,"yfx":2022,"net":17.5,"ynet":2019,"gdp":1079,"ygdp":2018,"ns":0.331,"nl":5,"m1":1.67,"m2":11.12,"hs":0.211,"hl":5,"ct":"Asie et Moyen-Orient"},{"id":"ZAF","fr":"Afrique du Sud","ne":"South Africa","y":2024,"g2":99.9,"g3":99.85,"g4":99.41,"g5":50.5,"y5":2024,"fx":5.35,"yfx":2024,"net":78.4,"ynet":2024,"ph":87.0,"yph":2024,"gdp":5713,"ygdp":2025,"sm":68.09,"sf":48.9,"ns":0.624,"nl":3,"m1":0.32,"m2":2.1,"hs":0.778,"hl":2,"ct":"Afrique"},{"id":"ZMB","fr":"Zambie","ne":"Zambia","y":2024,"g2":97.1,"g3":95.5,"g4":91.2,"g5":5.0,"y5":2024,"fx":0.79,"yfx":2024,"net":17.1,"ynet":2024,"ph":47.4,"yph":2024,"gdp":1356,"ygdp":2025,"ns":0.504,"nl":4,"m1":1.33,"m2":8.85,"hs":0.319,"hl":5,"ct":"Afrique"},{"id":"ZWE","fr":"Zimbabwe","ne":"Zimbabwe","y":2024,"g2":93.85,"g3":87.9,"g4":51.6,"g5":15.9,"y5":2024,"fx":1.94,"yfx":2024,"net":41.6,"ynet":2024,"ph":81.6,"yph":2024,"gdp":1503,"ygdp":2025,"ns":0.365,"nl":5,"m1":1.2,"m2":7.98,"hs":0.522,"hl":4,"ct":"Afrique"}];
+const by = {}, byNe = {}; D.forEach(d => { by[d.id] = d; byNe[d.ne] = d; });
+const A3 = {ALD:'FIN', PSX:'PSE', SDS:'SSD', CYN:'CYP', SOL:'SOM', KAS:'IND', ESB:'CYP', WSB:'CYP', USG:'CUB'};
+const ctry = a3 => by[A3[a3] || a3];
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt = (v, dp = 0) => v == null ? '—' : v.toLocaleString('fr-FR', {maximumFractionDigits: dp, minimumFractionDigits: dp});
+const L5 = ['#1f5f7a','#5b98ad','#b9d3da','#f1ad94','#d64a2c'];
+const L5N = ['1 — très bon','2 — bon','3 — moyen','4 — faible','5 — très faible'];
+const BIV = [['#3b4994','#8c62aa','#be64ac'],['#5698b9','#a5add3','#dfb0d6'],['#5ac8c8','#ace4e4','#e8e8e8']];
+const cls = l => l <= 2 ? 0 : l === 3 ? 1 : 2;
+const DIAG = [['Écosystème complet : réseau et terminaux au rendez-vous.','Réseau solide, terminaux encore chers ou rares.','Réseau en avance : le terminal est le goulot.'],
+  ['Terminaux répandus, réseau encore inégal.','Situation intermédiaire sur les deux plans.','Réseau moyen, terminaux peu accessibles.'],
+  ['Smartphone en avance : c\'est le réseau qui bloque.','Réseau faible, terminaux moyennement accessibles.','Double fracture : réseau et terminaux manquent.']];
+const RAMP = ['#f2f6f7','#c6dde3','#8fbac7','#4f8fa8','#1f5f7a'];
+const LAYERS = {
+  terrain:{v:'r',t:'Le réseau sur le terrain'}, rl:{v:'r',t:'Note réseau régionale (1 = meilleur)'}, rbiv:{v:'r',t:'Réseau (par région) × smartphone (par pays)'},
+  mm:{v:'r',t:'Débit mobile médian mesuré',u:' Mbit/s',min:5,max:250,log:1}, fm:{v:'r',t:'Débit fixe médian mesuré',u:' Mbit/s',min:5,max:400,log:1},
+  fp:{v:'r',t:'Empreinte : part du territoire où le mobile a été testé',u:' %',min:.1,max:60,log:1,dp:1},
+  zb:{v:'r',t:'Part du territoire en zone satellite',u:' %',min:0,max:100,rev:1},
+  ms:{v:'r',t:'Part des tests mobiles sous 10 Mbit/s',u:' %',min:0,max:40,rev:1},
+  biv:{v:'c',t:'Réseau × smartphone, par pays'}, nl:{v:'c',t:'Note réseau nationale (1 = meilleur)'}, hl:{v:'c',t:'L\'accès au smartphone, par pays'},
+  g5:{v:'c',t:'Population couverte par la 5G',u:' %',min:0,max:100}, g4:{v:'c',t:'Population couverte par la 4G',u:' %',min:0,max:100},
+  g3:{v:'c',t:'Population couverte par la 3G',u:' %',min:0,max:100}, g2:{v:'c',t:'Population couverte par la 2G',u:' %',min:0,max:100},
+  fx:{v:'c',t:'Abonnements haut débit fixe pour 100 habitants',u:'',min:0,max:45},
+  ph:{v:'c',t:'Part de la population possédant un téléphone mobile',u:' %',min:20,max:100},
+  net:{v:'c',t:'Part de la population utilisant Internet',u:' %',min:0,max:100},
+  m2:{v:'c',t:'Smartphone haut de gamme (1 000 $) en mois de revenu moyen',u:' mois',min:.1,max:20,log:1,rev:1,dp:1},
+  m1:{v:'c',t:'Smartphone d\'entrée de gamme (150 $) en mois de revenu moyen',u:' mois',min:.02,max:3,log:1,rev:1,dp:2}};
+const OPTS = {r:[['Synthèse',['terrain','rl','rbiv']],['Mesures régionales',['mm','fm','fp','ms']],['Règle géographique',['zb']]],
+  c:[['Synthèse',['biv','nl','hl']],['Couverture mobile déclarée',['g5','g4','g3','g2']],['Fixe',['fx']],['Smartphone',['ph','net','m2','m1']]]};
+const hex = h => [1,3,5].map(i => parseInt(h.slice(i, i+2), 16));
+const lerp = (a, b, t) => { const A = hex(a), B = hex(b); return '#' + A.map((x, i) => Math.round(x + (B[i]-x)*t).toString(16).padStart(2,'0')).join(''); };
+const ramp = t => { t = Math.max(0, Math.min(1, t)) * (RAMP.length - 1); const i = Math.min(RAMP.length - 2, Math.floor(t)); return lerp(RAMP[i], RAMP[i+1], t - i); };
+const fade = c => lerp(c, '#ffffff', .55);
+function scale(k, v) {
+  const L = LAYERS[k]; if (v == null) return null;
+  const lo = Math.max(L.min, .01);
+  let t = L.log ? (Math.log(Math.max(v, lo)) - Math.log(lo)) / (Math.log(L.max) - Math.log(lo)) : (v - L.min) / (L.max - L.min);
+  return ramp(L.rev ? 1 - t : t);
+}
+function ccolor(d, k) {
+  if (!d) return null;
+  if (k === 'biv') return d.nl && d.hl ? BIV[cls(d.nl)][cls(d.hl)] : null;
+  if (k === 'nl' || k === 'hl') return d[k] ? L5[d[k]-1] : null;
+  return scale(k, d[k]);
+}
+function rcolor(r, k) {
+  if (!r) return null;
+  const c = ctry(r.a3);
+  if (k === 'rl') return r.rl ? L5[r.rl-1] : c && c.nl ? fade(L5[c.nl-1]) : null;
+  if (k === 'rbiv') { const n = r.rl || (c && c.nl); if (!n || !c || !c.hl) return null; const col = BIV[cls(n)][cls(c.hl)]; return r.rl ? col : fade(col); }
+  return scale(k, r[k]);
+}
+const ndPat = (() => { const cv = document.createElement('canvas'); cv.width = cv.height = 8; const x = cv.getContext('2d'); x.fillStyle = '#d6d6d6'; x.fillRect(0, 0, 8, 8); x.strokeStyle = '#9a9a9a'; x.lineWidth = 1; x.beginPath(); x.moveTo(0, 8); x.lineTo(8, 0); x.moveTo(-2, 2); x.lineTo(2, -2); x.moveTo(6, 10); x.lineTo(10, 6); x.stroke(); return {image: cv, repeat: 'repeat'}; })();
+const TY = {'Metropolitan département':'Département','Overseas département':'Département d\'outre-mer','State':'État','Province':'Province','Region':'Région','Republic':'République','Oblast':'Oblast','Krai':'Kraï','Autonomous Okrug':'District autonome','Federal District':'District fédéral','Territory':'Territoire','Department':'Département','Prefecture':'Préfecture','County':'Comté','Governorate':'Gouvernorat','Municipality':'Municipalité','Autonomous Region':'Région autonome','Emirate':'Émirat','Canton':'Canton','Länd':'Land','Land':'Land','Wilaya':'Wilaya','Autonomous City':'Ville autonome','Capital District':'District de la capitale','Division':'Division','District':'District'};
+const NOD = new Set(['RUS','IRN','BLR','CUB','PRK']);
+{ const di = CanvasRenderingContext2D.prototype.drawImage; CanvasRenderingContext2D.prototype.drawImage = function (img, ...a) { if (img && img.__crisp && a.length >= 4 && a[a.length - 2] >= img.width * 0.9) { const s = this.imageSmoothingEnabled; this.imageSmoothingEnabled = false; try { return di.call(this, img, ...a); } finally { this.imageSmoothingEnabled = s; } } return di.call(this, img, ...a); }; }
+const lvl = (l, t) => `<span class="lv" style="background:${l ? L5[l-1] : '#a0a6b8'};${l === 3 || l === 4 ? 'color:#0b1533' : ''}"${t ? ` title="${t}"` : ''}>${l || '—'}</span>`;
+
+/* ---------- routing ---------- */
+const PAGES = ['carte', 'constats', 'pays', 'methode', 'sources'];
+function route() {
+  const h = (location.hash || '#carte').slice(1), p = PAGES.includes(h) ? h : 'carte';
+  PAGES.forEach(k => document.getElementById('p-' + k).classList.toggle('on', k === p));
+  document.querySelectorAll('.topnav a, .tabbar a').forEach(a => { if (a.getAttribute('href') === '#' + p) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+  document.body.classList.toggle('map-on', p === 'carte');
+  if (p !== 'carte') { window.scrollTo(0, 0); if (typeof closePanel === 'function') closePanel(); }
+  if (p === 'carte' && chart) requestAnimationFrame(() => { chart.resize(); overlay(); updScale(); });
+}
+addEventListener('hashchange', route);
+const panel = document.getElementById('panel');
+const openPanel = () => panel.classList.add('open'), closePanel = () => panel.classList.remove('open');
+document.getElementById('fab').addEventListener('click', () => panel.classList.toggle('open'));
+document.getElementById('pclose').addEventListener('click', closePanel);
+['gesturestart', 'gesturechange'].forEach(t => document.getElementById('mapbox').addEventListener(t, e => e.preventDefault()));
+
+/* ---------- sheet ---------- */
+const sheet = document.getElementById('sheet'), scrim = document.getElementById('scrim');
+function openSheet() { sheet.classList.add('on'); scrim.classList.add('on'); sheet.scrollTop = 0; }
+function closeSheet() { sheet.classList.remove('on'); scrim.classList.remove('on'); if (chart && sel) { chart.dispatchAction({type: 'downplay', name: sel}); sel = null; } }
+document.getElementById('shx').addEventListener('click', closeSheet); scrim.addEventListener('click', closeSheet);
+addEventListener('keydown', e => { if (e.key === 'Escape') closeSheet(); });
+
+/* ---------- constats tables ---------- */
+{
+  const n = D.filter(d => d.nl && d.hl);
+  const A = n.filter(d => d.hl - d.nl >= 1).sort((a, b) => (b.hl - b.nl) - (a.hl - a.nl) || a.ns - b.ns);
+  const B = n.filter(d => d.nl - d.hl >= 2).sort((a, b) => (b.nl - b.hl) - (a.nl - a.hl) || a.ns - b.ns);
+  const tr = (d, last) => `<tr data-id="${esc(d.id)}"><td>${esc(d.fr)}</td><td class="n">${lvl(d.nl)}</td><td class="n">${lvl(d.hl)}</td><td class="n">${last}</td></tr>`;
+  document.getElementById('gapA').innerHTML = A.map(d => tr(d, fmt(d.m2, 1))).join('');
+  document.getElementById('gapB').innerHTML = B.map(d => tr(d, d.g4 == null ? '—' : fmt(d.g4) + ' %')).join('');
+  document.getElementById('nA').textContent = A.length; document.getElementById('nB').textContent = B.length;
+  const nGapB = n.filter(d => d.nl - d.hl >= 1).length;
+  document.getElementById('kf').innerHTML = [['33 %', 'des terres avec un réseau mesuré (15 %) ou probable (18 %)'], ['47 %', 'joignables seulement par satellite'], [A.length, 'pays où le smartphone freine alors que le réseau est là'], [nGapB, 'pays où le réseau freine alors que les gens sont équipés']]
+    .map(([v, l]) => `<div><b>${v}</b><span>${esc(l)}</span></div>`).join('');
+}
+
+/* ---------- pays tables ---------- */
+const CONT = ['Europe', 'Afrique', 'Asie et Moyen-Orient', 'Amérique du Nord, centrale et Caraïbes', 'Amérique du Sud', 'Océanie', 'Autres territoires'];
+function countryTables() {
+  const q = document.getElementById('q').value.trim().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+  const s = document.getElementById('sort').value;
+  const norm = t => t.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+  const sorter = {fr: (a, b) => a.fr.localeCompare(b.fr, 'fr'), nl: (a, b) => (a.nl || 9) - (b.nl || 9) || a.fr.localeCompare(b.fr, 'fr'), hl: (a, b) => (a.hl || 9) - (b.hl || 9) || a.fr.localeCompare(b.fr, 'fr'), gap: (a, b) => (Math.abs((b.nl || 0) - (b.hl || 0)) - Math.abs((a.nl || 0) - (a.hl || 0))) || a.fr.localeCompare(b.fr, 'fr')}[s];
+  const list = D.filter(d => !q || norm(d.fr).includes(q));
+  const html = CONT.map(c => {
+    const rows = list.filter(d => d.ct === c).sort(sorter); if (!rows.length) return '';
+    return `<details class="dd"${q ? ' open' : ''}><summary>${esc(c)} <span class="cnt">${rows.length}</span></summary><div class="in"><div class="tbl"><table><thead><tr><th>Pays</th><th class="n">Réseau</th><th class="n">Smartphone</th><th class="n">4G</th><th class="n">5G</th><th class="n">iPhone, mois</th></tr></thead><tbody>${rows.map(d => `<tr data-id="${esc(d.id)}"><td>${esc(d.fr)}</td><td class="n">${lvl(d.nl)}</td><td class="n">${lvl(d.hl)}</td><td class="n">${d.g4 == null ? '—' : fmt(d.g4) + ' %'}</td><td class="n">${d.g5 == null ? '—' : fmt(d.g5) + ' %'}</td><td class="n">${fmt(d.m2, 1)}</td></tr>`).join('')}</tbody></table></div></div></details>`;
+  }).join('');
+  document.getElementById('ctables').innerHTML = html || '<p class="small">Aucun pays ne correspond.</p>';
+}
+document.getElementById('q').addEventListener('input', countryTables);
+document.getElementById('sort').addEventListener('change', countryTables);
+countryTables();
+document.addEventListener('click', e => { const tr = e.target.closest('tbody tr[data-id]'); if (tr) showCountry(tr.dataset.id); });
+
+const DET = [
+  {id: 'FRA', lb: 'A', cls: '', t: 'France', src: 'Arcep · 4G des quatre opérateurs, maille de 500 m', n: [['0,6 %', 'sans aucun opérateur'], ['4', 'opérateurs suivis']], p: 'Les zones blanches se concentrent dans les Pyrénées, les Alpes et en Corse.', g: [2.5, 46.6, 9]},
+  {id: 'DEU', lb: 'B', cls: 'l', t: 'Allemagne', src: 'Bundesnetzagentur · nombre d\'opérateurs en 4G/5G', n: [['0,9 %', 'sans aucun opérateur'], ['3', 'opérateurs suivis']], p: 'Couverture presque continue ; les trous restent en forêt et en moyenne montagne.', g: [10.4, 51.2, 9]},
+  {id: 'CAN', lb: 'C', cls: 'v', t: 'Canada', src: 'CRTC · nombre de réseaux LTE, fin 2025', n: [['78 %', 'du territoire sans réseau'], ['3+', 'réseaux au sud']], p: 'Le Grand Nord n\'a presque aucun réseau ; le sud habité en compte trois ou plus.', g: [-96, 58, 2.6]},
+  {id: 'USA', lb: 'D', cls: 'c', t: 'États-Unis', src: 'FCC · part de chaque comté couverte en 4G', n: [['Comté', 'maille de lecture'], ['4G/5G', 'par État']], p: 'Lecture moins fine, par comté ; l\'Ouest montagneux et l\'Alaska ressortent.', g: [-98, 39, 3.2]}];
+document.getElementById('detailed').innerHTML = DET.map((d, i) => `<div class="cd"><div class="hd"><span class="lb ${d.cls}">${d.lb}</span><div><h3>${d.t}</h3><div class="small">${esc(d.src)}</div></div></div><p>${esc(d.p)}</p><div class="nums">${d.n.map(([b, s]) => `<div><b>${b}</b><span>${esc(s)}</span></div>`).join('')}</div><button class="go" data-det="${i}">Voir sur la carte</button></div>`).join('');
+document.getElementById('detailed').addEventListener('click', e => { const b = e.target.closest('[data-det]'); if (!b) return; const d = DET[+b.dataset.det]; if (layer !== 'terrain') setLayer('terrain'); Z = {zoom: d.g[2], center: [d.g[0], d.g[1]]}; location.hash = '#carte'; setTimeout(applyView, 60); });
+
+/* ---------- map ---------- */
+const LECT = {terrain: ['r', 'terrain'], mat: ['c', 'hl'], cross: ['r', 'rbiv']};
+const portrait = () => innerWidth < 900;
+const tall = () => { const b = document.getElementById('map'); return b.clientHeight > b.clientWidth * .75; };
+function HOME() {
+  if (!tall()) return {zoom: innerWidth >= 900 ? 1.15 : 1, center: [10, 12]};
+  /* portrait: zoom so the inhabited world (60° S to 80° N) fills the height; pan with the finger */
+  let z = 2.2;
+  if (chart) { try { const zz = chart.getOption().series[0].zoom || 1, a = chart.convertToPixel({seriesIndex: 0}, [0, 80]), b = chart.convertToPixel({seriesIndex: 0}, [0, -58]), h = document.getElementById('map').clientHeight - padT() - padB(); if (a && b && b[1] > a[1]) z = Math.max(1, Math.min(4, zz * h / (b[1] - a[1]))); } catch (e) {} }
+  return {zoom: z, center: [16, 12]};
+}
+let Z = {zoom: 1, center: [10, 12]};
+const OVL = [{f: 'usa_4g.png', b: [-180, -65, 17.5, 72]}, {f: 'canada_lte.png', b: [-141.1, -52.5, 41.6, 83.2]}, {f: 'germany_4g.png', b: [5.6, 15.3, 47.1, 55.2]}, {f: 'france_4g.png', b: [-5.3, 9.7, 41.2, 51.2]}];
+let view = 'r', layer = 'terrain', terrainImg = null, chart = null, sel = null, RS = null, geoReady = false;
+const layerSel = document.getElementById('layer');
+function fillLayers() {
+  const grp = (v, suf) => OPTS[v].map(([g, ks]) => `<optgroup label="${esc(g + suf)}">${ks.map(k => `<option value="${k}">${esc(LAYERS[k].t)}</option>`).join('')}</optgroup>`).join('');
+  layerSel.innerHTML = grp('r', ' — par région') + grp('c', ' — par pays');
+  layerSel.value = layer;
+  document.querySelectorAll('.reads button').forEach(b => b.setAttribute('aria-pressed', LECT[b.dataset.l][1] === layer));
+  const n = Object.keys(LECT).findIndex(k => LECT[k][1] === layer); document.getElementById('fabn').textContent = n >= 0 ? n + 1 : '+';
+}
+const HH = (c, b) => `repeating-linear-gradient(135deg,${c} 0 2px,${b || '#ece6f3'} 2px 5px)`;
+const ND = 'repeating-linear-gradient(135deg,#9a9a9a 0 1px,#d6d6d6 1px 4px)';
+/* simple legend on the map: what the colours mean */
+function mapLegend() {
+  const el = document.getElementById('mleg'), ch = a => `<div class="chips">${a.map(([c, t]) => `<span><i style="background:${c}"></i>${esc(t)}</span>`).join('')}</div>`;
+  let t, body;
+  if (layer === 'terrain') { t = 'Le réseau sur le terrain'; body = ch([['#1f5f7a', 'Rapide'], ['#f1ad94', 'Moyen'], ['#d64a2c', 'Lent'], ['#cfdfd6', 'Probable'], ['#f0e9da', 'Incertain'], ['#6b1d2a', 'Zone blanche'], [HH('#8a6fb0'), 'Satellite seul'], [ND, 'Aucune donnée']]); }
+  else if (layer === 'hl') { t = 'Accès au smartphone'; body = ch([[L5[0], 'Presque tous'], [L5[1], 'Large'], [L5[2], 'Partiel'], [L5[3], 'Rare, cher'], [L5[4], 'Hors de portée'], [ND, 'Aucune donnée']]); }
+  else if (layer === 'nl' || layer === 'rl') { t = LAYERS[layer].t; body = ch([[L5[0], 'Très bon'], [L5[1], 'Bon'], [L5[2], 'Moyen'], [L5[3], 'Faible'], [L5[4], 'Très faible'], [ND, 'Aucune donnée']]); }
+  else if (layer === 'biv' || layer === 'rbiv') { t = 'Réseau × smartphone'; body = ch([[BIV[0][0], 'Tout va bien'], [BIV[0][2], 'Le smartphone bloque'], [BIV[2][0], 'Le réseau bloque'], [BIV[2][2], 'Double fracture'], [BIV[1][1], 'Intermédiaire']]); }
+  else { const L = LAYERS[layer], stops = Array.from({length: 11}, (_, i) => ramp(L.rev ? 1 - i/10 : i/10)).join(','); t = L.t; body = `<div class="ramp" style="background:linear-gradient(90deg,${stops});margin:2px 0 3px"></div><div class="rlab" style="font-size:11px"><span>${fmt(L.min, L.dp || 0)}${esc(L.u)}</span><span>${fmt(L.max, L.dp || 0)}${esc(L.u)} et +</span></div>`; }
+  el.innerHTML = `<div class="lt">${esc(t)}</div>${body}`;
+  placeScale();
+}
+function placeScale() { const m = document.getElementById('mleg'); document.getElementById('scl').style.bottom = (m.offsetHeight + 18) + 'px'; }
+function legend() {
+  const L = LAYERS[layer], el = document.getElementById('legend');
+  document.getElementById('ltitle').textContent = L.t;
+  mapLegend();
+  const faded = view === 'r' && (layer === 'rl' || layer === 'rbiv') ? '<p class="small" style="margin:8px 0 0">Teinte atténuée : pas assez de mesures régionales, la note nationale est reprise.</p>' : '';
+  const row = (c, t, d) => `<i style="background:${c}"></i><div><b>${esc(t)}</b>${d ? `<span>${esc(d)}</span>` : ''}</div>`;
+  if (layer === 'terrain') {
+    const hh = c => `repeating-linear-gradient(135deg,${c} 0 3px,#e8e2f0 3px 9px)`;
+    el.innerHTML = `<p style="margin:0 0 6px;font-size:14px">Aplats = mesuré · hachures = déduit de la géographie.</p>
+      <div class="keyh">MESURÉ</div><div class="key">${row('linear-gradient(90deg,#1f5f7a 0 50%,#f1ad94 50% 80%,#d64a2c 80%)', 'Réseau mesuré', 'bleu : 50 Mbit/s et plus · saumon : 10 à 50 · rouge : moins de 10')}${row('radial-gradient(circle,#1f5f7a 0 5px,#281e3c 5px 6px,transparent 6.5px)', 'Îlot connecté', 'oasis, piste ou base mesurée au milieu d\'une zone satellite')}</div>
+      <div class="keyh">DÉDUIT</div><div class="key">${row('#cfdfd6', 'Réseau probable', 'une mesure à moins de 20 km')}${row(hh('#c79a3a'), 'Zone satellite', 'aucune antenne réaliste : la couleur des hachures donne la cause')}${row('linear-gradient(90deg,#c79a3a 0 25%,#3f7d43 25% 50%,#7a5a3f 50% 75%,#6f87ad 75%)', 'Causes', 'désert · forêt tropicale · montagne · grand froid')}${row('#f0e9da', 'Réseau incertain', 'milieu accessible mais rien de mesuré à 20 km')}${row(ND, 'Aucune donnée disponible', 'Russie, Iran, Biélorussie, Cuba, Corée du Nord')}</div>
+      <div class="keyh">FRANCE, ALLEMAGNE, CANADA (RÉGULATEURS)</div><div class="key">${row('linear-gradient(90deg,#1f5f7a 0 34%,#5b98ad 34% 67%,#b9d3da 67%)', 'Opérateurs présents (4G/5G)', 'tous les grands opérateurs · plusieurs · un seul')}${row('linear-gradient(90deg,#e8b04a 0 50%,#6b1d2a 50%)', 'Couverture limitée · zone blanche', 'aucun opérateur en bonne couverture (France) · aucun opérateur du tout')}</div>
+      <div class="keyh">ÉTATS-UNIS, PAR COMTÉ (FCC)</div><div class="key">${row('linear-gradient(90deg,#1f5f7a 0 20%,#5b98ad 20% 40%,#b9d3da 40% 60%,#e8b04a 60% 80%,#6b1d2a 80%)', 'Part du comté couverte en 4G', '98 % et plus · 90 à 98 · 75 à 90 · 50 à 75 · moins de 50 %')}</div>`;
+  } else if (layer === 'biv' || layer === 'rbiv') {
+    el.innerHTML = `<div style="display:flex;gap:14px;align-items:center;margin-bottom:10px"><div class="biv"><div class="ylab">Réseau → meilleur</div><div><div class="bgrid">${[0,1,2].map(r => [2,1,0].map(c => `<span style="background:${BIV[r][c]}" title="${esc(DIAG[r][c])}"></span>`).join('')).join('')}</div><div class="small" style="margin-top:4px">Smartphone → plus accessible</div></div></div></div>
+      <div class="key">${row(BIV[0][0], 'Tout va bien', 'bon réseau et smartphone accessible')}${row(BIV[0][2], 'Le smartphone bloque', 'le réseau est là, le téléphone reste rare ou trop cher')}${row(BIV[2][0], 'Le réseau bloque', 'les gens sont équipés, le réseau ne suit pas')}${row(BIV[2][2], 'Double fracture', 'ni réseau, ni smartphone accessible')}</div>
+      <p class="small" style="margin:10px 0 0">${view === 'r' ? 'Réseau noté par région (mesures réelles), smartphone noté par pays. ' : ''}Note smartphone = équipement (35 %) + pouvoir d'achat (35 %) + usage (30 %).</p>${faded}`;
+  } else if (layer === 'hl') {
+    const H5 = ['Smartphone accessible à presque tous','Largement accessible','Accessible à une partie de la population','Rare ou cher','Hors de portée pour la plupart'];
+    el.innerHTML = `<div class="key">${L5.map((c, i) => row(c, (i + 1) + '/5', H5[i])).join('')}</div>
+      <div class="keyh">LES TROIS CRITÈRES</div><p style="margin:0;font-size:13.5px">1. <b>Équipement</b> : part de la population qui possède un téléphone mobile (35 %).<br>2. <b>Pouvoir d'achat</b> : prix d'un smartphone à 150 $ et d'un haut de gamme à 1 000 $, en mois de revenu moyen (35 %).<br>3. <b>Usage</b> : part de la population qui utilise Internet (30 %).</p>
+      <p class="small" style="margin:8px 0 0">Hachures grises : données insuffisantes.</p>`;
+  } else if (layer === 'nl' || layer === 'rl') {
+    el.innerHTML = `<div class="lg5">${L5.map((c, i) => `<span><i style="background:${c}"></i>${L5N[i]}</span>`).join('')}</div>${faded}`;
+  } else {
+    const stops = Array.from({length: 11}, (_, i) => ramp(L.rev ? 1 - i/10 : i/10)).join(',');
+    el.innerHTML = `<div class="ramp" style="background:linear-gradient(90deg,${stops})"></div><div class="rlab"><span>${fmt(L.min, L.dp || 0)}${esc(L.u)}</span><span>${L.log ? 'échelle log · ' : ''}${fmt(L.max, L.dp || 0)}${esc(L.u)} et +</span></div><p class="small" style="margin:8px 0 0">Hachures grises : aucune donnée disponible${view === 'r' ? ', ou moins de 30 tests dans la région' : ''}.</p>`;
+  }
+}
+function tip(p) {
+  if (view === 'r') {
+    const r = RS && RS[p.name]; if (!r) return '';
+    const c = ctry(r.a3); let line;
+    if (layer === 'terrain') line = 'Touchez pour la fiche';
+    else if (layer === 'rl' || layer === 'rbiv') line = r.rl ? `Réseau régional ${r.rl}/5` : `Réseau ${c && c.nl ? c.nl + '/5 (national)' : '—'}`;
+    else { const L = LAYERS[layer]; line = r[layer] == null ? 'pas assez de mesures' : fmt(r[layer], L.dp || 0) + L.u; }
+    return `<b>${esc(r.fr)}</b> <span style="opacity:.7">${esc(c ? c.fr : r.a3)}</span><br>${esc(line)}`;
+  }
+  const d = byNe[p.name]; if (!d) return `${esc(p.name)}<br><span style="opacity:.7">pas de donnée</span>`;
+  let line;
+  if (layer === 'biv' || layer === 'nl' || layer === 'hl') line = `Réseau ${d.nl || '—'}/5 · Smartphone ${d.hl || '—'}/5`;
+  else { const L = LAYERS[layer]; line = d[layer] == null ? 'pas de donnée' : fmt(d[layer], L.dp || 1) + L.u; }
+  return `<b>${esc(d.fr)}</b><br>${esc(line)}`;
+}
+function render() {
+  if (!chart) return;
+  let map, data;
+  if (view === 'r' && geoReady) {
+    map = 'adm1';
+    data = Object.keys(RS).map(code => ({name: code, value: 1, itemStyle: {areaColor: layer === 'terrain' ? 'rgba(0,0,0,0)' : (layer !== 'zb' && NOD.has(RS[code].a3) && !RS[code].rl && !RS[code][layer]) ? ndPat : rcolor(RS[code], layer) || ndPat}}));
+  } else {
+    map = 'world';
+    const k = LAYERS[layer].v === 'c' ? layer : 'nl';
+    data = echarts.getMap('world').geoJson.features.map(f => f.properties.name).map(n => ({name: n, value: 1, itemStyle: {areaColor: ccolor(byNe[n], k) || ndPat}}));
+  }
+  chart.setOption({
+    tooltip: {show: !portrait(), trigger: 'item', formatter: tip, backgroundColor: 'rgba(11,21,51,.92)', borderWidth: 0, textStyle: {color: '#fff', fontFamily: 'Plus Jakarta Sans', fontSize: 13}},
+    series: [{type: 'map', map, roam: true, scaleLimit: {min: 1, max: 60}, aspectScale: .8, zoom: Z.zoom, center: Z.center || undefined, top: padT(), bottom: padB(), left: 4, right: 4, selectedMode: false,
+      itemStyle: {borderColor: layer === 'terrain' ? 'rgba(90,90,90,.35)' : '#fff', borderWidth: map === 'adm1' ? .25 : .6}, label: {show: false},
+      emphasis: {label: {show: false}, itemStyle: {areaColor: layer === 'terrain' ? 'rgba(11,29,92,.25)' : '#c6f05c', borderColor: '#0b1d5c'}}, data}]
+  }, true);
+  legend(); requestAnimationFrame(() => { overlay(); updScale(); });
+}
+const padT = () => Math.max(10, document.querySelector('.mtitle').offsetHeight - 14);
+const padB = () => Math.max(10, Math.round(document.getElementById('mleg').offsetHeight * .45));
+function overlay() {
+  if (!chart) return;
+  if (!(view === 'r' && layer === 'terrain' && terrainImg && geoReady)) return;
+  const a = chart.convertToPixel({seriesIndex: 0}, [-180, 90]), b = chart.convertToPixel({seriesIndex: 0}, [180, -90]);
+  if (!a || !b) return;
+  const g = [{id: 'ras', type: 'image', silent: true, z: 0, zlevel: 0, style: {image: terrainImg, x: a[0], y: a[1], width: b[0] - a[0], height: b[1] - a[1]}}];
+  OVL.forEach((o, i) => { if (!o.img) return; const p = chart.convertToPixel({seriesIndex: 0}, [o.b[0], o.b[3]]), q = chart.convertToPixel({seriesIndex: 0}, [o.b[1], o.b[2]]); g.push({id: 'ov' + i, type: 'image', silent: true, z: 1 + i, zlevel: 0, style: {image: o.img, x: p[0], y: p[1], width: q[0] - p[0], height: q[1] - p[1]}}); });
+  chart.setOption({graphic: g});
+}
+/* graphic scale, true along the parallel at the centre of the screen */
+function updScale() {
+  if (!chart) return;
+  const box = document.getElementById('map'), w = box.clientWidth, h = box.clientHeight; if (!w) return;
+  const c = chart.convertFromPixel({seriesIndex: 0}, [w / 2, h / 2]); if (!c) return;
+  const lat = Math.max(-80, Math.min(80, c[1]));
+  const p0 = chart.convertToPixel({seriesIndex: 0}, [c[0], lat]), p1 = chart.convertToPixel({seriesIndex: 0}, [c[0] + 1, lat]);
+  const pxPerKm = (p1[0] - p0[0]) / (111.32 * Math.cos(lat * Math.PI / 180)); if (!(pxPerKm > 0)) return;
+  const maxKm = 90 / pxPerKm, e = Math.pow(10, Math.floor(Math.log10(maxKm))), km = [5, 2, 1].map(m => m * e).find(v => v <= maxKm) || e;
+  document.getElementById('sclb').style.width = Math.round(km * pxPerKm) + 'px';
+  document.getElementById('sclt').textContent = fmt(km) + ' km';
+}
+function bar(label, v, max, txt) {
+  const w = v == null ? 0 : Math.max(0, Math.min(100, v / max * 100));
+  return `<div class="row"><span>${esc(label)}</span><div class="bar"><i style="width:${w}%"></i></div><span class="v">${esc(txt)}</span></div>`;
+}
+const badge = (t, l, nat) => `<span class="badge" style="background:${l ? L5[l-1] : '#a0a6b8'};${l === 3 || l === 4 ? 'color:#0b1533' : ''}">${t} ${l || '—'}/5${nat ? ' (national)' : ''}</span>`;
+function nationalBlock(d) {
+  const yr = (v, y) => v == null ? '—' : y && y < 2023 ? `${v} (${y})` : v;
+  const pct = (v, y) => v == null ? '—' : yr(fmt(v) + ' %', y);
+  return `<div class="sub">Couverture mobile déclarée</div>
+    ${bar('5G', d.g5, 100, pct(d.g5, d.y5))}${bar('4G', d.g4, 100, pct(d.g4, d.y))}${bar('3G', d.g3, 100, pct(d.g3, d.y))}${bar('2G / EDGE', d.g2, 100, pct(d.g2, d.y2))}
+    <div class="sub">Fixe et débits nationaux</div>
+    ${bar('Fixe / 100 hab.', d.fx, 50, yr(fmt(d.fx, 1), d.yfx))}${bar('Débit mobile', d.sm, 300, d.sm ? fmt(d.sm) + ' Mb/s' : '—')}${bar('Débit fixe', d.sf, 400, d.sf ? fmt(d.sf) + ' Mb/s' : '—')}
+    <div class="sub">Smartphone : équipement, prix, usage</div>
+    ${bar('Possède un mobile', d.ph, 100, pct(d.ph, d.yph))}${bar('Utilise Internet', d.net, 100, pct(d.net, d.ynet))}
+    ${bar('Smartphone 150 $', d.m1 == null ? null : Math.min(d.m1, 3), 3, d.m1 == null ? '—' : fmt(d.m1, 2) + ' mois')}${bar('iPhone 1 000 $', d.m2 == null ? null : Math.min(d.m2, 20), 20, d.m2 == null ? '—' : fmt(d.m2, 1) + ' mois')}
+    <p class="small" style="margin:10px 0 0">Prix en mois de revenu moyen (PIB/hab. ${d.gdp ? fmt(d.gdp) + ' $' : 'inconnu'}). Barre plus longue = plus cher.</p>`;
+}
+function highlight(name) {
+  if (!chart) return;
+  if (sel) chart.dispatchAction({type: 'downplay', name: sel});
+  sel = name; chart.dispatchAction({type: 'highlight', name});
+}
+function showCountry(id) {
+  const d = by[id]; if (!d) return;
+  const diag = d.nl && d.hl ? DIAG[cls(d.nl)][cls(d.hl)] : 'Données insuffisantes pour un diagnostic complet.';
+  let regs = '';
+  if (RS) {
+    const rs = Object.values(RS).filter(r => ctry(r.a3) === d && r.rl).sort((a, b) => a.rs - b.rs);
+    if (rs.length >= 2) {
+      const cnt = [1,2,3,4,5].map(l => rs.filter(r => r.rl === l).length);
+      regs = `<div class="sub">${rs.length} régions notées</div><div style="display:flex;height:14px;margin:4px 0;border-radius:7px;overflow:hidden">${cnt.map((c, i) => c ? `<i style="flex:${c};background:${L5[i]}" title="${c} en niveau ${i+1}"></i>` : '').join('')}</div>
+        <p class="small" style="margin:2px 0 0">Meilleure : ${esc(rs[rs.length-1].fr)} (${rs[rs.length-1].rl}/5) · pire : ${esc(rs[0].fr)} (${rs[0].rl}/5).</p>`;
+    } else if (Object.values(RS).some(r => ctry(r.a3) === d)) regs = '<p class="small">Pas assez de mesures régionales pour ce pays.</p>';
+  }
+  document.getElementById('card').innerHTML = `<span class="pill lav">Fiche pays</span><h3 style="margin-top:8px">${esc(d.fr)}</h3><div class="ctry">${esc(d.ct || '')}</div><div class="badges">${badge('Réseau', d.nl)}${badge('Smartphone', d.hl)}</div><p class="diag">${esc(diag)}</p>${regs}${nationalBlock(d)}`;
+  if (view === 'c') highlight(d.ne);
+  openSheet();
+}
+function showRegion(code) {
+  const r = RS[code]; if (!r) return; const c = ctry(r.a3);
+  const regLvl = r.rl ? badge('Réseau régional', r.rl) : (c && c.nl ? badge('Réseau', c.nl, 1) : badge('Réseau', null));
+  let diag = '';
+  if (c && c.hl) { const n = r.rl || c.nl; if (n) diag = DIAG[cls(n)][cls(c.hl)]; }
+  document.getElementById('card').innerHTML = `<span class="pill">Fiche région</span><h3 style="margin-top:8px">${esc(r.fr)}</h3><div class="ctry">${esc(TY[r.ty] || 'Région')} · ${esc(c ? c.fr : r.a3)}</div>
+    <div class="badges">${regLvl}${c ? badge('Smartphone', c.hl, 1) : ''}</div>${diag ? `<p class="diag">${esc(diag)}</p>` : ''}
+    <div class="sub">Mesures régionales, 2e trimestre 2026</div>
+    ${r.mm != null ? bar('Débit mobile', r.mm, 300, fmt(r.mm) + ' Mb/s') : '<p class="small">Moins de 30 tests mobiles : pas de mesure régionale fiable.</p>'}
+    ${r.fm != null ? bar('Débit fixe', r.fm, 400, fmt(r.fm) + ' Mb/s') : ''}
+    ${r.fp != null ? bar('Empreinte mobile', Math.min(r.fp, 100), 100, fmt(r.fp, r.fp < 10 ? 1 : 0) + ' %') : ''}
+    ${r.ms != null ? bar('Tests < 10 Mb/s', r.ms, 100, fmt(r.ms) + ' %') : ''}
+    ${(() => { const o = r.fr4 ? {v: r.fr4, src: 'Arcep, 2e trimestre 2026', lab: ['Aucun opérateur', 'Limitée', '1 seul', '2 ou 3', 'Les 4 opérateurs'], tech: '4G'} : r.opn === 'de' ? {v: r.op, src: 'Bundesnetzagentur, juin 2026', lab: ['Aucun opérateur', '', '1 seul', '2', 'Les 3 opérateurs'], tech: '4G/5G'} : r.opn === 'ca' ? {v: r.op, src: 'CRTC, fin 2025', lab: ['Aucun réseau', '', '1 seul', '2', '3 ou plus'], tech: 'LTE'} : null;
+      if (!o) return r.us4 != null ? `<div class="sub">Couverture déclarée (FCC, juin 2026)</div>${bar('Surface en 4G', r.us4, 100, fmt(r.us4, 1) + ' %')}${bar('Surface en 5G', r.us5, 100, fmt(r.us5, 1) + ' %')}<p class="small" style="margin:2px 0 0">Part de la surface de l'État couverte en extérieur par au moins un opérateur.</p>` : '';
+      return `<div class="sub">Opérateurs ${o.tech} présents (${o.src})</div>${[4, 3, 2, 1, 0].filter(k => o.lab[k]).map(k => bar(o.lab[k], o.v[k], 100, fmt(o.v[k], 1) + ' %')).join('')}<p class="small" style="margin:2px 0 0">Part du territoire de la région.</p>`; })()}
+    ${r.zb != null ? `<div class="sub">Règle géographique</div>${bar('Zone satellite', r.zb, 100, fmt(r.zb) + ' %')}<p class="small" style="margin:2px 0 0">${r.zb > 0 && r.zc ? 'Cause principale : ' + esc(r.zc) + '.' : 'Aucun obstacle géographique majeur hors des zones mesurées.'}${r.oa ? ' ' + fmt(r.oa) + ' îlot' + (r.oa > 1 ? 's' : '') + ' connecté' + (r.oa > 1 ? 's' : '') + ' au milieu de ces zones.' : ''}</p>` : ''}
+    <p class="small" style="margin:8px 0 0">${fmt(r.mt)} tests mobiles et ${fmt(r.ft)} tests fixes.</p>
+    ${c ? `<button class="btn2" id="toC">Fiche du pays : ${esc(c.fr)}</button>` : ''}`;
+  const b = document.getElementById('toC'); if (b) b.addEventListener('click', () => showCountry(c.id));
+  highlight(code); openSheet();
+}
+function setLayer(k) { layer = k; view = LAYERS[k].v; sel = null; fillLayers(); render(); }
+document.querySelectorAll('.reads button').forEach(b => b.addEventListener('click', () => { setLayer(LECT[b.dataset.l][1]); if (portrait()) closePanel(); }));
+layerSel.addEventListener('change', e => { if (e.target.value) { setLayer(e.target.value); if (portrait()) closePanel(); } });
+function readView() { if (!chart) return; const o = chart.getOption().series[0]; if (o) { Z.zoom = o.zoom || Z.zoom; if (o.center) Z.center = o.center.slice(); } }
+function applyView() { if (!chart) return; chart.setOption({series: [{zoom: Z.zoom, center: Z.center || undefined}]}); requestAnimationFrame(() => { overlay(); updScale(); }); }
+function zoomBy(f) { readView(); Z.zoom = Math.max(1, Math.min(60, Z.zoom * f)); applyView(); }
+document.getElementById('zin').addEventListener('click', () => zoomBy(1.6));
+document.getElementById('zout').addEventListener('click', () => zoomBy(1 / 1.6));
+document.getElementById('zhome').addEventListener('click', () => { Z = HOME(); applyView(); });
+document.querySelectorAll('.goto button').forEach(b => b.addEventListener('click', () => { const [lon, lat, z] = b.dataset.g.split(',').map(Number); Z = lon === 10 ? HOME() : {zoom: z, center: [lon, lat]}; applyView(); if (portrait()) closePanel(); }));
+
+function afterRegions() {
+  const all = Object.values(RS), scored = all.filter(r => r.rl);
+  const groups = {};
+  scored.forEach(r => { const c = ctry(r.a3); if (!c) return; (groups[c.id] = groups[c.id] || []).push(r); });
+  const rows = Object.entries(groups).filter(([, rs]) => rs.length >= 3).map(([id, rs]) => {
+    rs.sort((a, b) => b.rs - a.rs); return {id, best: rs[0], worst: rs[rs.length-1], gap: rs[rs.length-1].rl - rs[0].rl, n: rs.length};
+  }).sort((a, b) => b.gap - a.gap || b.n - a.n);
+  const dot = l => `<i class="dot" style="background:${L5[l-1]}"></i>`;
+  document.getElementById('spread').innerHTML = rows.slice(0, 30).map(x => `<tr data-id="${esc(x.id)}"><td>${esc(by[x.id].fr)}</td><td>${dot(x.best.rl)}${esc(x.best.fr)}</td><td>${dot(x.worst.rl)}${esc(x.worst.fr)}</td><td class="n">${x.gap}</td></tr>`).join('');
+  document.getElementById('nS').textContent = Math.min(30, rows.length);
+  document.getElementById('cov').textContent = `${fmt(scored.length)} régions sur ${fmt(all.length)} ont au moins 30 tests mobiles.`;
+}
+
+const msg = document.getElementById('msg');
+if ('serviceWorker' in navigator && !/claude|claudeusercontent/.test(location.hostname)) navigator.serviceWorker.register('sw.js').catch(() => {});
+route();
+if (!window.echarts || !echarts.getMap || !echarts.getMap('world')) {
+  msg.textContent = 'La bibliothèque cartographique n\'a pas pu se charger. Les pages Constats, Pays et Méthode restent disponibles.';
+} else {
+  chart = echarts.init(document.getElementById('map'), null, {renderer: 'canvas'});
+  chart.on('georoam', () => requestAnimationFrame(() => { readView(); overlay(); updScale(); }));
+  chart.on('click', p => { if (view === 'r' && RS && RS[p.name]) showRegion(p.name); else if (byNe[p.name]) showCountry(byNe[p.name].id); });
+  const ro = new ResizeObserver(() => { chart.resize(); requestAnimationFrame(() => { overlay(); updScale(); placeScale(); }); }); ro.observe(document.getElementById('map'));
+}
+fillLayers(); mapLegend();
+if (chart) { render(); requestAnimationFrame(() => { Z = HOME(); applyView(); }); }
+let lastOr = tall();
+addEventListener('resize', () => { clearTimeout(window.__rz); window.__rz = setTimeout(() => { const t = tall(); if (t !== lastOr) { lastOr = t; render(); requestAnimationFrame(() => { Z = HOME(); applyView(); }); } }, 250); });
+/* double tap = zoom in around the tapped point */
+{ let lt = 0, lp = null; const el = document.getElementById('map');
+  el.addEventListener('touchend', e => { if (e.changedTouches.length !== 1 || e.touches.length) return; const t = e.changedTouches[0], now = Date.now(), r = el.getBoundingClientRect(), p = [t.clientX - r.left, t.clientY - r.top];
+    if (now - lt < 300 && lp && Math.hypot(p[0] - lp[0], p[1] - lp[1]) < 30) { readView(); const g = chart.convertFromPixel({seriesIndex: 0}, p); if (g) { const c = Z.center || g; Z = {zoom: Math.min(60, Z.zoom * 2), center: [(c[0] + g[0]) / 2, (c[1] + g[1]) / 2]}; applyView(); } lt = 0; } else { lt = now; lp = p; } }, {passive: true});
+  el.addEventListener('dblclick', e => { const r = el.getBoundingClientRect(), g = chart && chart.convertFromPixel({seriesIndex: 0}, [e.clientX - r.left, e.clientY - r.top]); if (!g) return; readView(); const c = Z.center || g; Z = {zoom: Math.min(60, Z.zoom * 2), center: [(c[0] + g[0]) / 2, (c[1] + g[1]) / 2]}; applyView(); });
+}
+function hintOnce() {
+  if (!matchMedia('(pointer:coarse)').matches) return;
+  try { if (localStorage.getItem('atlasHint')) return; localStorage.setItem('atlasHint', '1'); } catch (e) {}
+  const t = document.createElement('div'); t.className = 'toast'; t.textContent = tall() ? 'Glissez · écartez deux doigts · tournez l\'écran pour le monde entier' : 'Glissez · écartez deux doigts pour zoomer';
+  document.getElementById('mapbox').appendChild(t); setTimeout(() => t.classList.add('off'), 3800); setTimeout(() => t.remove(), 4600);
+}
+async function getJSON(url, label) {
+  const res = await fetch(url); if (!res.ok) throw new Error(url);
+  const reader = res.body.getReader(); let got = 0, chunks = [];
+  for (;;) { const {done, value} = await reader.read(); if (done) break; chunks.push(value); got += value.length; msg.textContent = `Chargement des ${label}… ${(got / 1e6).toFixed(1)} Mo`; }
+  const all = new Uint8Array(got); let o = 0; chunks.forEach(c => { all.set(c, o); o += c.length; });
+  return JSON.parse(new TextDecoder().decode(all));
+}
+(async () => {
+  try {
+    RS = await getJSON('regions_stats.json', 'mesures régionales');
+    afterRegions();
+    if (chart) {
+      const geo = await getJSON('regions_geo.json', 'contours régionaux');
+      echarts.registerMap('adm1', geo); geoReady = true;
+      const img = async f => { const fb = await (await fetch(f)).blob(); return new Promise((ok, ko) => { const im = new Image(); im.onload = () => ok(im); im.onerror = ko; im.__crisp = true; im.src = URL.createObjectURL(fb); }); };
+      await Promise.all(OVL.map(async o => { try { o.img = await img(o.f); } catch (e) { o.img = null; } }));
+      try { terrainImg = await img('terrain.png'); } catch (e) { layer = 'rl'; }
+    }
+    msg.remove(); fillLayers(); render(); requestAnimationFrame(() => { Z = HOME(); applyView(); hintOnce(); });
+  } catch (e) {
+    msg.textContent = 'Les données régionales n\'ont pas pu se charger : la vue par pays reste disponible.';
+    setLayer('hl');
+  }
+})();
+}
+</script>
+</body>
+</html>
