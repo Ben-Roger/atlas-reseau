@@ -683,7 +683,7 @@ function showRegion(code) {
   const b = document.getElementById('toC'); if (b) b.addEventListener('click', () => showCountry(c.id));
   highlight(code); openSheet();
 }
-function setLayer(k) { layer = k; view = LAYERS[k].v; sel = null; fillLayers(); render(); }
+function setLayer(k) { const v0 = view; layer = k; view = LAYERS[k].v; sel = null; fillLayers(); render(); if (v0 !== view) requestAnimationFrame(() => { Z = HOME(); applyView(); }); }
 document.querySelectorAll('.reads button').forEach(b => b.addEventListener('click', () => { setLayer(LECT[b.dataset.l][1]); if (portrait()) closePanel(); }));
 layerSel.addEventListener('change', e => { if (e.target.value) { setLayer(e.target.value); if (portrait()) closePanel(); } });
 function readView() { if (!chart) return; const o = chart.getOption().series[0]; if (o) { Z.zoom = o.zoom || Z.zoom; if (o.center) Z.center = o.center.slice(); } }
